@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>청소년 권리 지킴이</title>
+    <style>
+        /* 사이트의 전체적인 디자인(CSS) */
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f4f7f6; text-align: center; padding: 20px; }
+        .intro { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .btn-container { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        
+        button { padding: 15px 25px; font-size: 16px; border: none; border-radius: 10px; cursor: pointer; transition: 0.3s; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn-human { background-color: #ff9a9e; color: white; }
+        .btn-labor { background-color: #a18cd1; color: white; }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        /* 클릭하기 전에는 내용을 숨김 */
+        .section { display: none; text-align: left; max-width: 600px; margin: 0 auto; }
+        /* 버튼을 누르면 내용이 나타남 */
+        .section.active { display: block; }
+        
+        /* 사례 카드 디자인 */
+        .card { background: white; padding: 15px 20px; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); cursor: pointer; transition: 0.2s; border-left: 5px solid #ccc; }
+        .card:hover { background-color: #f9f9f9; }
+        .human-card { border-left-color: #ff9a9e; }
+        .labor-card { border-left-color: #a18cd1; }
+        .card h3 { margin: 0 0 8px 0; font-size: 17px; }
+        .card p { margin: 0; color: #666; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="intro">
+        <h2>청소년인 내가 권리 침해를 당했다면...?</h2>
+        <p>안녕! 나는 '마음이'야! 💕<br>혹시 어떤 상황에서 힘들어하고 있니? 아래 버튼을 눌러 상황을 선택해 줘!</p>
+    </div>
+
+    <div class="btn-container">
+        <button class="btn-human" onclick="showSection('human-rights')">인권 침해를 당했어요</button>
+        <button class="btn-labor" onclick="showSection('labor-rights')">노동권 침해를 당했어요</button>
+    </div>
+
+    <div id="human-rights" class="section">
+        <h2 style="color: #ff9a9e;">인권 침해 사례들</h2>
+        <div class="card human-card">
+            <h3>🚺 "여자라서 회장이 될 수 없다고 해요"</h3>
+            <p>성별을 이유로 한 차별 사례</p>
+        </div>
+        <div class="card human-card">
+            <h3>💻 "SNS에서 악플과 괴롭힘을 당해요"</h3>
+            <p>사이버 폭력 사례</p>
+        </div>
+    </div>
+
+    <div id="labor-rights" class="section">
+        <h2 style="color: #a18cd1;">노동권 침해 사례들</h2>
+        <div class="card labor-card">
+            <h3>💰 "청소년이라서 최저임금을 안 준대요"</h3>
+            <p>최저임금 미지급 사례</p>
+        </div>
+        <div class="card labor-card">
+            <h3>📄 "근로계약서 없이 일하라고 해요"</h3>
+            <p>근로계약서 미작성 사례</p>
+        </div>
+    </div>
+
+    <script>
+        function showSection(id) {
+            // 모든 섹션을 숨김 처리
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            // 클릭한 버튼의 섹션만 화면에 표시
+            document.getElementById(id).classList.add('active');
+        }
+    </script>
+</body>
+</html>
