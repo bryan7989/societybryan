@@ -100,12 +100,12 @@ p{margin:0}
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:52px; padding:12px 22px;
   border-radius:14px; border:1px solid var(--line2); background:#151b28; color:var(--ink); font-weight:700; font-size:17px;
-  transition:transform .08s ease, background .15s ease, border-color .15s ease;
+  transition:transform .14s cubic-bezier(.2,.7,.2,1), background .18s ease, border-color .18s ease, box-shadow .22s ease, filter .18s ease;
 }
-.btn:hover{background:#1c2434; border-color:#4a5a78}
-.btn:active{transform:translateY(1px) scale(.99)}
+.btn:hover{background:#1c2434; border-color:#4a5a78; transform:translateY(-1px); box-shadow:0 12px 26px rgba(0,0,0,.38), 0 0 0 1px rgba(232,180,85,.14)}
+.btn:active{transform:translateY(1px) scale(.97); box-shadow:none}
 .btn-primary{background:linear-gradient(180deg,#f2c46a,#e2a73e); color:#1a1408; border-color:#f3cf8b; box-shadow:0 10px 30px rgba(232,180,85,.25)}
-.btn-primary:hover{background:linear-gradient(180deg,#f8d187,#eab450)}
+.btn-primary:hover{background:linear-gradient(180deg,#f8d187,#eab450); box-shadow:0 14px 36px rgba(232,180,85,.4), 0 0 0 3px rgba(232,180,85,.16)}
 .btn-ghost{background:transparent}
 .btn-danger{border-color:#7a2c2c; color:#ffb3b3}
 .btn-sm{min-height:44px; padding:8px 14px; font-size:14.5px; border-radius:12px}
@@ -238,16 +238,47 @@ p{margin:0}
 .sort-card .arrows button{width:44px; height:32px; border-radius:8px; border:1px solid var(--line2); background:#151b28; color:var(--ink); font-size:13px}
 @media (max-width:560px){ .sort-card{flex-wrap:wrap} .sort-card .ds{flex-basis:100%; order:5; padding-left:40px} }
 
-/* hints */
-.hints{display:flex; flex-direction:column; gap:8px}
-.hint{border:1px solid var(--line); border-radius:12px; background:rgba(13,17,26,.66); overflow:hidden}
-.hint-head{display:flex; align-items:center; gap:10px; padding:10px 12px; width:100%; background:none; border:0; text-align:left; min-height:48px}
-.hint-head .h-step{flex:none; font-size:12px; letter-spacing:.08em; color:var(--amber); font-weight:700; border:1px solid rgba(232,180,85,.4); border-radius:999px; padding:3px 9px}
-.hint-head .h-state{font-size:14px; color:var(--ink-dim); flex:1}
-.hint-head .h-open{font-size:13px; color:var(--amber); white-space:nowrap; text-decoration:underline; text-underline-offset:3px; background:none; border:0; padding:8px 6px; min-height:40px; font-weight:700}
-.hint.locked .h-state{color:var(--muted)}
-.hint .h-body{padding:0 14px 14px; font-size:16px; color:#e7ecf5; line-height:1.55; white-space:pre-line}
-.hint.revealed{border-color:rgba(232,180,85,.45); background:rgba(232,180,85,.07)}
+/* hints — 초단순화: 문제 바로 아래 버튼 2개(🎬 영상 힌트 · 💡 힌트 보기) + 아코디언 패널 */
+.hint-zone{display:flex; flex-direction:column; gap:0; margin-top:2px}
+.hint-bar{display:flex; gap:10px; flex-wrap:wrap}
+.hint-btn{
+  position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px; flex:1 1 170px;
+  min-height:54px; padding:12px 18px; border-radius:14px; font-weight:800; font-size:16.5px; color:var(--ink);
+  border:1.5px solid var(--line2); background:linear-gradient(180deg,#1b2333,#10151f);
+  transition:transform .14s ease, box-shadow .22s ease, border-color .2s ease, background .2s ease, filter .2s ease;
+}
+.hint-btn:hover{border-color:#5a6c90; box-shadow:0 8px 22px rgba(0,0,0,.35); transform:translateY(-1px)}
+.hint-btn:active{transform:scale(.96)}
+.hint-btn.is-open{border-color:rgba(232,180,85,.75); background:linear-gradient(180deg,#2a2414,#191509); color:var(--amber-2); box-shadow:0 0 0 3px rgba(232,180,85,.16)}
+.hint-btn.is-final{border-color:rgba(224,82,82,.7); background:linear-gradient(180deg,#2a1618,#190c0e); color:#ffc9c9; box-shadow:0 0 0 3px rgba(224,82,82,.16)}
+.hint-btn.video-hint-btn{
+  color:#1a0c0c; border-color:#ffb3a8; font-weight:900; font-size:17.5px;
+  background:linear-gradient(180deg,#ff8a7a,#e05252);
+  box-shadow:0 10px 26px rgba(224,82,82,.38), 0 0 0 3px rgba(224,82,82,.22);
+  animation:videoGlow 2.2s ease-in-out infinite;
+}
+.hint-btn.video-hint-btn:hover{filter:brightness(1.08); border-color:#ffd0c8; box-shadow:0 14px 32px rgba(224,82,82,.5), 0 0 0 4px rgba(224,82,82,.3)}
+.hint-btn.video-hint-btn[aria-expanded="true"]{background:linear-gradient(180deg,#3a1a1c,#1c0e10); color:#ffb3a8; box-shadow:0 0 0 3px rgba(224,82,82,.2)}
+@keyframes videoGlow{0%,100%{box-shadow:0 10px 26px rgba(224,82,82,.34), 0 0 0 3px rgba(224,82,82,.2)}50%{box-shadow:0 12px 30px rgba(224,82,82,.5), 0 0 0 7px rgba(224,82,82,.05)}}
+.hint-panel{
+  max-height:0; opacity:0; overflow:hidden; margin-top:0; border-radius:14px;
+  transition:max-height .32s cubic-bezier(.2,.7,.2,1), opacity .24s ease, margin-top .28s ease;
+}
+.hint-panel.open{max-height:1400px; opacity:1; margin-top:10px}
+.hint-panel-main{background:rgba(232,180,85,.06); border:1px solid transparent}
+.hint-panel-main.open{border-color:rgba(232,180,85,.4); padding:14px}
+.hint-content{display:flex; flex-direction:column; gap:10px}
+.hint-step{border-left:3px solid rgba(232,180,85,.6); padding:2px 0 2px 12px; animation:riseIn .32s ease both}
+.hint-step.final{border-left-color:var(--crimson)}
+.hint-tag{display:inline-block; font-size:12px; letter-spacing:.08em; font-weight:800; color:var(--amber); margin-bottom:4px}
+.hint-tag.amber{color:#ff9c9c}
+.hint-text{margin:0; font-size:16px; line-height:1.6; color:#f0f3f9; white-space:pre-line}
+.btn-final-hint{align-self:flex-start; border-color:rgba(224,82,82,.55); color:#ffd0d0}
+.video-panel{background:rgba(224,82,82,.06); border:1px solid transparent}
+.video-panel.open{border-color:rgba(224,82,82,.4); padding:12px}
+.video-frame-holder{display:block}
+.video-panel .video-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 2px 2px; font-size:13px}
+.video-panel .video-fallback{font-weight:800; color:var(--amber-2)}
 
 /* feedback */
 .feedback{display:none; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:12px; font-weight:600; font-size:15.5px}
@@ -318,7 +349,6 @@ p{margin:0}
 
 .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms !important; transition-duration:.001ms !important}}
 
 /* ---------- 영상 종료 오버레이 (자동 전환 대신 버튼으로 진입) ---------- */
 .video-end{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px; text-align:center;
@@ -330,10 +360,7 @@ p{margin:0}
 .video-end .ve-replay{min-height:44px}
 @keyframes endPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,180,85,.55)}50%{box-shadow:0 0 0 12px rgba(232,180,85,0)}}
 
-/* ---------- YouTube 힌트 영상 카드 ---------- */
-.video-hint{border-color:rgba(224,82,82,.4); background:rgba(224,82,82,.05)}
-.video-hint .h-step{color:#ff8f8f; border-color:rgba(224,82,82,.45)}
-.video-hint .video-body{padding:0 12px 10px}
+/* ---------- YouTube 힌트 영상 프레임 ---------- */
 .video-frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; border:1px solid var(--line2)}
 .video-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
 .video-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:0 12px 12px; font-size:13px}
@@ -555,3 +582,133 @@ body{min-height:100vh; min-height:100dvh}
   .dpad{grid-template-columns:repeat(3, 54px); grid-template-rows:repeat(2, 54px)}
   .dpad .dp{min-width:54px; min-height:54px}
 }
+
+/* ============================================================
+   v3 리부트 — 시네마틱 전환 · UI 모션 (0.2~0.5초 경쾌한 타이밍)
+   ============================================================ */
+/* 1) 화면 전환: 페이드 + 슬라이드 업/줌 + 자식 순차 등장(stagger) */
+.screen.screen-enter{animation:screenIn .42s cubic-bezier(.2,.7,.2,1) both}
+@keyframes screenIn{from{opacity:0; transform:translateY(18px) scale(.985)}to{opacity:1; transform:none}}
+.screen-enter .stack > *,.screen-enter .landing > *{animation:riseIn .42s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes riseIn{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+.screen-enter .landing h1 span{animation:titleIn .55s cubic-bezier(.2,.7,.2,1) both}
+.screen-enter .landing h1 .l2{animation-delay:.12s}
+@keyframes titleIn{from{opacity:0; transform:translateY(22px) scale(.98)}to{opacity:1; transform:none}}
+
+/* 2) ACT 해제 전환: 셔터 와이프 + 글로우 페이드인 */
+.wipe-layer{position:fixed; inset:0; z-index:60; pointer-events:none; overflow:hidden}
+.wipe-layer i{position:absolute; left:-10%; right:-10%; height:52%; background:#04060a; box-shadow:0 0 40px 12px rgba(0,0,0,.9); will-change:transform}
+.wipe-layer i:first-child{top:0; animation:shutterTop .62s cubic-bezier(.7,0,.2,1) both}
+.wipe-layer i:last-child{bottom:0; animation:shutterBottom .62s cubic-bezier(.7,0,.2,1) both}
+@keyframes shutterTop{0%{transform:translateY(0)}100%{transform:translateY(-104%)}}
+@keyframes shutterBottom{0%{transform:translateY(0)}100%{transform:translateY(104%)}}
+.screen.unlock-wipe::after{content:""; position:fixed; inset:0; pointer-events:none; z-index:55;
+  background:radial-gradient(circle at 50% 45%, rgba(232,180,85,.42), rgba(232,180,85,0) 62%); animation:unlockGlow .95s ease-out both}
+@keyframes unlockGlow{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+.screen.unlock-wipe .clear-hero{animation:clearPop .55s cubic-bezier(.2,.7,.2,1) both .12s}
+@keyframes clearPop{from{opacity:0; transform:scale(.94)}to{opacity:1; transform:none}}
+.seal-big{animation:sealGlow 1.8s ease-in-out infinite}
+@keyframes sealGlow{0%,100%{text-shadow:0 0 18px rgba(232,180,85,.35)}50%{text-shadow:0 0 34px rgba(232,180,85,.8)}}
+
+/* 3) 정답: 그린 플래시 + 스탬프 바운스 / 오답: 쉐이크 + 레드 펄스 */
+.q-card{position:relative; overflow:hidden}
+.q-card.flash-good{animation:goodFlash .55s ease both}
+@keyframes goodFlash{0%{box-shadow:0 0 0 0 rgba(95,193,132,0)}30%{box-shadow:0 0 0 4px rgba(95,193,132,.6), inset 0 0 70px rgba(95,193,132,.22)}100%{box-shadow:0 0 0 0 rgba(95,193,132,0)}}
+body.flash-good::after{content:""; position:fixed; inset:0; z-index:45; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%, rgba(95,193,132,.18), rgba(95,193,132,0) 65%); animation:goodPulse .55s ease both}
+@keyframes goodPulse{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.q-card.flash-bad{animation:redPulse .55s ease both}
+@keyframes redPulse{0%{box-shadow:0 0 0 0 rgba(224,82,82,0)}30%{box-shadow:0 0 0 4px rgba(224,82,82,.62), inset 0 0 70px rgba(224,82,82,.2)}100%{box-shadow:0 0 0 0 rgba(224,82,82,0)}}
+body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%, rgba(224,82,82,.18), rgba(224,82,82,0) 65%); animation:goodPulse .55s ease both}
+.solve-stamp{position:absolute; top:42%; left:50%; z-index:5; transform:translate(-50%,-50%) rotate(-8deg);
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 26px; border-radius:16px;
+  border:3px solid rgba(95,193,132,.92); background:rgba(8,26,16,.94); color:#b9f5cf;
+  box-shadow:0 16px 40px rgba(0,0,0,.55), 0 0 0 5px rgba(95,193,132,.18); pointer-events:none;
+  animation:stampBounce .5s cubic-bezier(.2,.9,.3,1.3) both}
+.solve-stamp .stamp-ring{font-size:30px; line-height:1}
+.solve-stamp b{font-size:clamp(19px,3vw,26px); font-weight:900; letter-spacing:.02em; white-space:nowrap}
+@keyframes stampBounce{0%{opacity:0; transform:translate(-50%,-50%) rotate(-8deg) scale(2.1)}
+  55%{opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(.92)}
+  75%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.05)}
+  100%{opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
+.solve-stamp.out{transition:opacity .4s ease, transform .4s ease; opacity:0; transform:translate(-50%,-50%) rotate(-8deg) scale(.9)}
+.feedback.bad.shake{animation:shake .38s ease}
+.feedback.bad.show{animation:badPop .3s ease both}
+@keyframes badPop{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+
+/* 4) 타이머 긴박 펄스 · ACT 진행 바 스무스 필 + 활성 점 펄스 */
+.timer{transition:color .3s ease, border-color .3s ease, box-shadow .3s ease}
+.timer.warn{box-shadow:0 0 0 1px rgba(232,180,85,.25), 0 0 18px rgba(232,180,85,.18)}
+.timer.crit{animation:critPulse .9s ease-in-out infinite}
+@keyframes critPulse{0%,100%{opacity:1; transform:scale(1); box-shadow:0 0 0 0 rgba(255,107,107,.5)}
+  50%{opacity:.84; transform:scale(1.035); box-shadow:0 0 0 7px rgba(255,107,107,0)}}
+.act-seg .dot{transition:background .45s ease, box-shadow .45s ease, transform .3s ease}
+.act-seg .dot.done{box-shadow:0 0 8px rgba(95,193,132,.45)}
+.act-seg .dot.cur{animation:dotPulse 1.4s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 6px rgba(232,180,85,.5); transform:scaleY(1)}50%{box-shadow:0 0 14px rgba(232,180,85,.95); transform:scaleY(1.35)}}
+#hintStat{transition:transform .2s ease, border-color .2s ease}
+#hintStat.bump{animation:bump .35s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+
+/* 5) 모달 · 교사 패널 · 라이트박스: 스케일 + 페이드 */
+.modal-back{animation:fadeIn .24s ease both}
+.modal{animation:modalIn .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0; transform:translateY(14px) scale(.96)}to{opacity:1; transform:none}}
+.lightbox{animation:fadeIn .22s ease both}
+.lightbox .lb-scroll img{animation:lbIn .28s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lbIn{from{opacity:0; transform:scale(.96)}to{opacity:1; transform:none}}
+
+/* 6) 클리어 인증서: 빛 반사(shimmer) 등장 */
+.cert{animation:certIn .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes certIn{from{opacity:0; transform:translateY(18px) scale(.97)}to{opacity:1; transform:none}}
+.cert::after{content:""; position:absolute; top:-20%; bottom:-20%; left:-60%; width:42%; pointer-events:none;
+  background:linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,236,190,.22) 45%, rgba(255,255,255,.06) 60%, rgba(255,255,255,0) 100%);
+  transform:skewX(-18deg); animation:certShimmer 2.6s ease-in-out .35s both}
+@keyframes certShimmer{0%{left:-60%}60%{left:125%}100%{left:125%}}
+
+/* 7) 위젯 탭 피드백 애니메이션 */
+.tile,.tile-slot,.word-slot,.word-card,.cipher-tile,.lunch-chip,.opt,.sort-card,.dp,.wheel button,.wheel .digit,.mz-cell.path,.keypad .key{
+  transition:transform .12s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease, color .18s ease}
+.tile:active,.word-card:active,.cipher-tile:active,.lunch-chip:active,.opt:active,.sort-card:active,.dp:active,
+.wheel button:active,.wheel .digit:active,.mz-cell.path:active,.tile-slot:active,.word-slot:active{transform:scale(.93)}
+.tile-slot.filled,.word-slot.filled,.cipher-tile.used{animation:popIn .2s ease}
+@keyframes popIn{0%{transform:scale(1.1)}100%{transform:scale(1)}}
+.mz-cell.player{animation:playerPulse 1.3s ease-in-out infinite}
+@keyframes playerPulse{0%,100%{box-shadow:0 0 0 3px rgba(232,180,85,.22)}50%{box-shadow:0 0 0 6px rgba(232,180,85,.08)}}
+.keypad .key.pressed{animation:keyPress .16s ease}
+@keyframes keyPress{0%{transform:scale(1)}50%{transform:scale(.92)}100%{transform:scale(1)}}
+.lunch-chip.picked{animation:popIn .2s ease}
+
+/* 8) 스틸 이미지(사건 파일 카드) */
+.still-card{margin:0; position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--line2); background:#070b11; box-shadow:var(--shadow)}
+.still-card img{width:100%; aspect-ratio:16/9; object-fit:cover; display:block; filter:saturate(.96)}
+.still-card figcaption{position:absolute; left:0; right:0; bottom:0; padding:28px 14px 10px; font-size:13px; color:#e8edf5;
+  background:linear-gradient(180deg, rgba(0,0,0,0), rgba(4,6,10,.88)); letter-spacing:.02em; font-weight:600}
+.still-card.still-act img{aspect-ratio:16/7; object-position:center 55%}
+.still-card.still-clear img,.still-card.still-finale img{aspect-ratio:16/7}
+.still-card::after{content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
+
+/* 9) 영상 래퍼 페이드(커튼) — 재생 시작 시 블랙→페이드 인, 종료 시 페이드 아웃 */
+.vid-curtain{position:absolute; inset:0; background:#000; opacity:1; transition:opacity .9s ease; pointer-events:none; z-index:2}
+.video-stage.vstage.playing .vid-curtain{opacity:0}
+.video-stage.vstage.ended .vid-curtain{opacity:1; transition:opacity 1s ease}
+.video-sub{z-index:3}
+.video-top-title{z-index:3}
+.video-end{z-index:4}
+.video-stage.vstage.playing video{animation:vidDrift 24s linear both}
+@keyframes vidDrift{from{transform:scale(1)}to{transform:scale(1.012)}}
+
+/* 10) 접근성: 모션 최소화 선호 시 모든 모션 정지 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important; animation-delay:0ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important}
+  .screen-enter .stack > *,.screen-enter .landing > *{opacity:1 !important; transform:none !important}
+  .wipe-layer{display:none}
+  .vid-curtain{display:none}
+  .cert::after{display:none}
+}
+
+/* 11) 영상 재생 중 상단 타이틀 오버레이는 4초쯤 뒤 서서히 사라져 영상을 가리지 않는다 */
+.video-stage.vstage.playing .video-top-title{animation:topTitleOut 4.2s ease forwards}
+@keyframes topTitleOut{0%,68%{opacity:1}100%{opacity:0}}
