@@ -348,7 +348,6 @@
         <div class="kicker">OPENING · 00:00 ~ 05:00</div>
         <div class="video-stage">
           <video id="openVideo" src="assets/video/opening.mp4" poster="assets/video/opening_poster.jpg" playsinline preload="auto"></video>
-          <div class="video-overlay"><div class="v-kicker">${esc(META.school)} · ${esc(META.gradeName)}</div><div class="v-title">사라진 선생님과 세 개의 봉인</div></div>
           <div class="video-sub"><span id="openSub"></span></div>
         </div>
         <div class="video-actions">
