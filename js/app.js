@@ -136,11 +136,14 @@
       student: { no: '', name: '' },
       phase: 'landing', act: 0, q: 0,
       cleared: [0, 0, 0], qEnter: {}, hints: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
+      hintReady: {}, hintInstant: false,
       muted: false, openingSeen: false, unlockSeen: [false, false, false]
     };
   }
 
   let state = freshState();
+  const HINT_DELAY_SEC = 60;                 // 문제 진입 후 60초가 지나면 힌트·영상 버튼 등장
+  const HINT_DELAY_MS = HINT_DELAY_SEC * 1000;
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
     tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null,
@@ -175,28 +178,45 @@
     }
     if (actx && actx.state === 'suspended') { actx.resume().catch(() => {}); }
   }
+  // 모든 효과음에 저역 통과 필터(≤1200Hz) · 부드러운 어택/릴리즈 · gain 상한 0.10 적용
+  const SFX_LP = 1200;
+  const SFX_MAX_GAIN = 0.10;
+  function lowpassNode(ctx, freq) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = Math.min(freq || SFX_LP, SFX_LP); f.Q.value = 0.7;
+    return f;
+  }
   function tone(freq, start, dur, type, gain, endFreq) {
     if (!actx) return;
-    const o = actx.createOscillator(), g = actx.createGain();
+    const t0 = actx.currentTime + start;
+    const g = Math.min(gain == null ? 0.05 : gain, SFX_MAX_GAIN);
+    const o = actx.createOscillator(), gn = actx.createGain(), lp = lowpassNode(actx);
     o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, actx.currentTime + start);
-    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, actx.currentTime + start + dur);
-    g.gain.setValueAtTime(0.0001, actx.currentTime + start);
-    g.gain.exponentialRampToValueAtTime(gain || 0.08, actx.currentTime + start + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + start + dur);
-    o.connect(g); g.connect(actx.destination);
-    o.start(actx.currentTime + start); o.stop(actx.currentTime + start + dur + 0.05);
+    o.frequency.setValueAtTime(freq, t0);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+    gn.gain.setValueAtTime(0.0001, t0);
+    gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, g), t0 + Math.min(0.035, dur * 0.3));
+    gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(lp); lp.connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
   }
   function noise(dur, freq, gain) {
     if (!actx) return;
+    const t0 = actx.currentTime;
     const len = Math.max(1, Math.floor(actx.sampleRate * dur));
     const buf = actx.createBuffer(1, len, actx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
     const src = actx.createBufferSource(); src.buffer = buf;
-    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 900; f.Q.value = 1.2;
-    const g = actx.createGain(); g.gain.value = gain || 0.1;
-    src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = Math.min(freq || 600, SFX_LP); f.Q.value = 1.0;
+    const lp = lowpassNode(actx);
+    const g = actx.createGain();
+    const peak = Math.min(gain == null ? 0.04 : gain, SFX_MAX_GAIN);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + Math.min(0.02, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(lp); lp.connect(g); g.connect(actx.destination);
+    src.start(t0); src.stop(t0 + dur + 0.02);
   }
   // 국제 전화 키패드 DTMF 주파수 (행 × 열)
   const DTMF_FREQ = {
@@ -205,69 +225,60 @@
     '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
     '*': [941, 1209], '0': [941, 1336], '#': [941, 1477]
   };
+  // 차분하고 묵직한 영화 UI 사운드 — 사각파·톱니파·고음 삐 소리 제거, 전부 gain ≤ 0.10 + 저역 통과
   const SFX = {
-    click() { if (state.muted) return; ensureAudio(); tone(660, 0, 0.05, 'triangle', 0.04); },
+    click() { if (state.muted) return; ensureAudio(); tone(240, 0, 0.07, 'triangle', 0.032, 170); },
     correct() {
       if (state.muted) return; ensureAudio();
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.075, 0.22, 'triangle', 0.09));
+      [261.63, 329.63, 392.0, 523.25].forEach((f, i) => tone(f, i * 0.09, 0.42, 'sine', 0.055));
     },
     wrong() {
       if (state.muted) return; ensureAudio();
-      tone(150, 0, 0.16, 'sawtooth', 0.07, 110); tone(104, 0.12, 0.24, 'square', 0.05, 82);
+      tone(96, 0, 0.28, 'sine', 0.085, 62); tone(64, 0.1, 0.34, 'sine', 0.06, 48);
     },
     unlock() {
       if (state.muted) return; ensureAudio();
-      tone(110, 0, 0.5, 'sine', 0.10, 55);
-      [392, 523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.18 + i * 0.09, 0.42, 'sine', 0.075));
-      if (actx) {
-        const len = Math.floor(actx.sampleRate * 0.35);
-        const buf = actx.createBuffer(1, len, actx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2) * 0.25;
-        const src = actx.createBufferSource(); src.buffer = buf;
-        const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900;
-        src.connect(f); f.connect(actx.destination); src.start();
-      }
+      tone(78, 0, 0.7, 'sine', 0.095, 46);
+      [261.63, 329.63, 392.0, 493.88].forEach((f, i) => tone(f, 0.16 + i * 0.1, 0.55, 'sine', 0.05));
+      noise(0.3, 700, 0.04);
     },
-    tick() { if (state.muted) return; ensureAudio(); tone(880, 0, 0.03, 'square', 0.02); },
-    hint() { if (state.muted) return; ensureAudio(); tone(587.33, 0, 0.09, 'triangle', 0.05); tone(880, 0.07, 0.12, 'triangle', 0.05); },
-    pick() { if (state.muted) return; ensureAudio(); tone(520, 0, 0.05, 'triangle', 0.05, 680); },
-    tile() { if (state.muted) return; ensureAudio(); tone(300, 0, 0.06, 'triangle', 0.06, 190); noise(0.05, 700, 0.08); },
-    step() { if (state.muted) return; ensureAudio(); tone(180, 0, 0.05, 'triangle', 0.05, 130); },
-    warn() { if (state.muted) return; ensureAudio(); tone(220, 0, 0.12, 'square', 0.045); tone(170, 0.13, 0.16, 'square', 0.045); },
+    tick() { if (state.muted) return; ensureAudio(); tone(520, 0, 0.035, 'triangle', 0.02, 420); },
+    hint() { if (state.muted) return; ensureAudio(); tone(392, 0, 0.16, 'sine', 0.045); tone(523.25, 0.09, 0.22, 'sine', 0.045); },
+    pick() { if (state.muted) return; ensureAudio(); tone(300, 0, 0.07, 'triangle', 0.035, 360); },
+    tile() { if (state.muted) return; ensureAudio(); tone(190, 0, 0.08, 'triangle', 0.04, 140); noise(0.05, 520, 0.03); },
+    step() { if (state.muted) return; ensureAudio(); tone(150, 0, 0.07, 'triangle', 0.035, 112); },
+    warn() { if (state.muted) return; ensureAudio(); tone(196, 0, 0.16, 'sine', 0.055); tone(147, 0.12, 0.2, 'sine', 0.045); },
     dialTick() {
       if (state.muted) return; ensureAudio(); if (!actx) return;
-      tone(1250, 0, 0.02, 'square', 0.035, 620);
-      tone(210, 0.004, 0.045, 'triangle', 0.05, 140);
-      noise(0.03, 1600, 0.07);
+      tone(420, 0, 0.03, 'triangle', 0.03, 260);
+      noise(0.03, 900, 0.022);
     },
     dtmf(key) {
       if (state.muted) return; ensureAudio(); if (!actx) return;
       const f = DTMF_FREQ[key]; if (!f) return;
       const t0 = actx.currentTime, dur = 0.15;
       f.forEach((fr) => {
-        const o = actx.createOscillator(), g = actx.createGain();
+        const o = actx.createOscillator(), g = actx.createGain(), lp = lowpassNode(actx);
         o.type = 'sine'; o.frequency.setValueAtTime(fr, t0);
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.008);
-        g.gain.setValueAtTime(0.06, t0 + dur - 0.02);
+        g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.01);
+        g.gain.setValueAtTime(0.035, t0 + dur - 0.03);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        o.connect(g); g.connect(actx.destination);
+        o.connect(g); g.connect(lp); lp.connect(actx.destination);
         o.start(t0); o.stop(t0 + dur + 0.02);
       });
-      tone(1500, 0, 0.012, 'square', 0.018);
     },
     ringback() {
       if (state.muted) return; ensureAudio(); if (!actx) return;
       const t0 = actx.currentTime;
       [440, 480].forEach((fr) => {
-        const o = actx.createOscillator(), g = actx.createGain();
+        const o = actx.createOscillator(), g = actx.createGain(), lp = lowpassNode(actx);
         o.type = 'sine'; o.frequency.setValueAtTime(fr, t0);
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.04, t0 + 0.03);
-        g.gain.setValueAtTime(0.04, t0 + 0.8);
+        g.gain.exponentialRampToValueAtTime(0.032, t0 + 0.04);
+        g.gain.setValueAtTime(0.032, t0 + 0.8);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.92);
-        o.connect(g); g.connect(actx.destination);
+        o.connect(g); g.connect(lp); lp.connect(actx.destination);
         o.start(t0); o.stop(t0 + 0.96);
       });
     }
@@ -354,22 +365,35 @@
     render();
   }
 
-  /* ---------- Landing ---------- */
+  /* ---------- Landing (미스터리 기밀 파일 리뉴얼) ---------- */
   function renderLanding() {
     const saved = state.started && state.phase && state.phase !== 'landing';
     const remain = state.started && state.timerEnd ? (state.pausedRemain != null ? state.pausedRemain : Math.max(0, state.timerEnd - Date.now())) : 0;
+    const seals = [1, 2, 3].map((n) => `
+      <div class="seal-item"><span class="wax-seal" aria-hidden="true">${n}</span><span class="seal-lbl">SEAL 0${n}</span></div>`).join('<span class="seal-link" aria-hidden="true"></span>');
     setScreen(`
       <section class="landing">
-        <div class="case-no">CASE FILE · 2026-12-24 · ${esc(META.school)}</div>
-        <h1><span>사라진 선생님과</span><span class="l2">세 개의 봉인</span></h1>
-        <p class="sub">${esc(META.subtitle)} · ${esc(META.gradeName)}<br>90분 · 3개의 ACT · ${totalQuestions()}개의 단서 · 개인전 + 옆 친구와 협업</p>
-        <div class="meta">
-          <span class="tag">◆ 오프닝 영상</span><span class="tag">◆ 영상 힌트 즉시 열기</span><span class="tag">◆ 2단계 힌트</span><span class="tag">◆ 실시간 90분 타이머</span><span class="tag">◆ 인터랙티브 퍼즐</span><span class="tag">◆ 클리어 인증서</span>
+        <div class="landing-bg" aria-hidden="true">
+          <div class="lb-kb"></div>
+          <div class="lb-rain"></div>
+          <div class="lb-scan"></div>
+          <div class="lb-vig"></div>
+        </div>
+        <div class="landing-top">
+          <span class="rec"><i aria-hidden="true"></i>REC</span>
+          <span class="classified">CLASSIFIED · 실종 사건 파일 2026-12-24</span>
+          <span class="stamp" aria-hidden="true">극비 · TOP SECRET</span>
+        </div>
+        <div class="landing-main">
+          <div class="case-no">CASE FILE NO. 2026-1224 · 운양중학교 3학년 사회과</div>
+          <h1><span>사라진 선생님과</span><span class="l2">세 개의 봉인</span></h1>
+          <p class="logline">흔적 없이 사라진 사회 선생님.<br>남은 건 붉은 봉인 세 개와 90분뿐.</p>
+          <div class="seal-tracker" role="img" aria-label="봉인 3개 — 모두 잠김">${seals}</div>
         </div>
         <div class="cta">
-          ${saved ? `<button class="btn btn-primary" id="btnResume" type="button">${state.phase === 'cert' || state.phase === 'finale' ? '이어서 보기 — 인증서' : `이어서 수사하기 — ${esc(state.student.name || '수사관')} · 남은 ${fmtClock(remain)}`}</button>
+          ${saved ? `<button class="btn btn-primary landing-cta" id="btnResume" type="button">${state.phase === 'cert' || state.phase === 'finale' ? '이어서 보기 — 인증서' : `이어서 수사하기 — ${esc(state.student.name || '수사관')} · 남은 ${fmtClock(remain)}`}</button>
                      <button class="btn" id="btnFresh" type="button">처음부터 다시</button>` :
-                    `<button class="btn btn-primary" id="btnOpen" type="button">사건 파일 열기 →</button>`}
+                    `<button class="btn btn-primary landing-cta" id="btnOpen" type="button">사건 파일 열기 →</button>`}
         </div>
         <p class="save-note">진행 상황은 이 기기에 자동 저장됩니다. 새로고침하거나 앱을 다시 열어도 이어서 할 수 있습니다.</p>
       </section>`, true);
@@ -438,7 +462,6 @@
           <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 사건 브리핑으로 들어갑니다. (소리가 나지 않으면 아래 버튼)</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn" type="button" hidden>🔊 소리 켜기</button>
-            <button class="btn btn-sm" id="skipOpen" type="button">건너뛰기 →</button>
           </div>
         </div>
       </div>`, true);
@@ -456,7 +479,6 @@
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
-    $('#skipOpen').addEventListener('click', () => { try { v.pause(); } catch (e) {} enterBrief(); });
   }
 
   /* ---------- Brief ---------- */
@@ -471,32 +493,46 @@
   function renderBrief() {
     const b = DATA.brief;
     setScreen(`
-      <div class="stack">
-        <div>
-          <div class="kicker">${esc(b.kicker)}</div>
-          <h2 style="margin-top:6px">${esc(b.heading)}</h2>
+      <div class="stack brief">
+        <div class="brief-top">
+          <div class="kicker">CASE BRIEFING · 기밀 수사 파일</div>
+          <h2>${esc(b.heading)}</h2>
+        </div>
+        <div class="brief-meta" role="group" aria-label="사건 메타데이터">
+          <div class="bm-cell"><span class="bm-k">사건번호</span><span class="bm-v mono">${esc(b.caseNo)}</span></div>
+          <div class="bm-cell"><span class="bm-k">발생일시</span><span class="bm-v mono">${esc(b.occurredAt)}</span></div>
+          <div class="bm-cell"><span class="bm-k">발생장소</span><span class="bm-v">${esc(b.place)}</span></div>
+          <div class="bm-cell"><span class="bm-k">사건상태</span><span class="bm-v status"><i aria-hidden="true"></i>${esc(b.status)}</span></div>
         </div>
         ${stillCard(b.still, b.stillAlt, b.stillCaption, 'still-brief')}
-        <div class="brief-grid">
-          <div class="card">
-            <p class="brief-text">${esc(b.text)}</p>
-          </div>
-          <div class="card">
-            <h3>수사 규칙</h3>
-            <ul class="rules">${b.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        <div class="brief-report">
+          <div class="br-head"><span class="br-tag">현장 보고</span><span class="br-line" aria-hidden="true"></span></div>
+          <ol class="br-list">
+            ${b.report.map((r) => `<li><span class="br-label mono">${esc(r.label)}</span><p>${esc(r.text)}</p></li>`).join('')}
+          </ol>
+        </div>
+        <div class="brief-rules">
+          <div class="br-head"><span class="br-tag">수사 수칙</span><span class="br-line" aria-hidden="true"></span></div>
+          <div class="rules-grid">
+            ${b.rules.map((r) => `<div class="rule-card">
+              <span class="rule-no mono" aria-hidden="true">${esc(r.no)}</span>
+              <div><b class="rule-title">${esc(r.title)}</b><p class="rule-text">${esc(r.text)}</p></div>
+            </div>`).join('')}
           </div>
         </div>
-        <div class="card">
+        <div class="brief-steps" aria-label="작전 단계">
+          ${b.steps.map((st, i) => `${i ? '<span class="step-arrow" aria-hidden="true">→</span>' : ''}<div class="step"><span class="step-seal mono">${esc(st.seal)}</span><span class="step-title">${esc(st.title)}</span></div>`).join('')}
+        </div>
+        <div class="card brief-reg">
           <h3>수사관 등록</h3>
-          <p class="muted small" style="margin-top:4px">결과 인증서에 표시됩니다. 정확하게 입력하세요.</p>
           <div class="field-row">
             <div class="field"><label for="stNo">학번</label><input class="input" id="stNo" type="text" inputmode="numeric" placeholder="예: 30201" autocomplete="off" maxlength="12" value="${esc(state.student.no)}"></div>
             <div class="field"><label for="stName">이름</label><input class="input" id="stName" type="text" placeholder="예: 홍길동" autocomplete="off" maxlength="20" value="${esc(state.student.name)}"></div>
           </div>
           <div class="row" style="margin-top:18px">
             <button class="btn btn-primary" id="btnStart" type="button">타이머 시작 · 수사 시작 ▶</button>
+            <span class="muted small" style="align-self:center">‘수사 시작’을 누르는 순간 90분 카운트다운이 시작됩니다.</span>
           </div>
-          <p class="muted small" style="margin-top:10px">‘수사 시작’을 누르는 순간 90분 카운트다운이 시작됩니다.</p>
         </div>
       </div>`, true);
 
@@ -507,24 +543,31 @@
       state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000;
       state.pausedRemain = null; state.timeUpShown = false;
       state.cleared = [0, 0, 0]; state.qEnter = {}; state.hints = {}; state.hintsUsed = 0; state.wrong = {}; state.solvedAt = {}; state.endedAt = null;
-      state.act = 0; state.q = 0;
+      state.hintReady = {}; state.act = 0; state.q = 0;
       SFX.unlock();
       go('actIntro');
     });
   }
 
-  /* ---------- Act intro ---------- */
+  /* ---------- Act intro (영화 챕터 타이틀 카드) ---------- */
   function renderActIntro() {
     const ai = state.act, act = DATA.acts[ai];
+    const copy = String(act.intro || '').split('\n').filter((ln) => ln.trim() !== '');
     setScreen(`
       <div class="stack">
-        <div class="act-hero">
+        <div class="act-hero chapter-card">
           <img src="${act.banner}" alt="${esc(act.title)} 배너 이미지">
           <div class="act-hero-in">
-            <div class="kicker">${esc(act.kicker)}</div>
+            <div class="chapter-top">
+              <span class="chapter-no">${esc(act.chapter || ('ACT ' + (ai + 1)))}</span>
+              <span class="chapter-seal">${esc(act.seal || '')}</span>
+            </div>
             <h1>${esc(act.title)}</h1>
-            <span class="time">권장 시간 ${esc(act.time)} · ${act.questions.length}문항</span>
-            <p class="intro">${esc(act.intro)}</p>
+            <div class="chapter-badge">
+              <span class="time">권장 시간 ${esc(act.time)}</span>
+              <span class="time">${act.questions.length}문항</span>
+            </div>
+            <p class="intro">${copy.map((ln) => `<span>${esc(ln)}</span>`).join('')}</p>
           </div>
         </div>
         ${stillCard(act.still, act.stillAlt, act.stillCaption, 'still-act')}
@@ -675,8 +718,10 @@
     </div>`;
   }
 
-  /* ---------- 힌트 UI (초단순화) ----------
-     문제 바로 아래 딱 2버튼: 🎬 영상 힌트(있는 문제만 강조) / 💡 힌트 보기(핵심 1줄 → 결정적 단서, 딱 2단계) */
+  /* ---------- 힌트 UI (60초 후 등장 + 2단계) ----------
+     문제 진입 후 60초 동안은 작은 카운트다운 배지(⏳ 힌트 열림까지 0:42)만 보이고,
+     60초가 되면 펄스와 함께 큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 부드럽게 등장한다.
+     💡 힌트 보기: 핵심 1줄 → 결정적 단서, 딱 2단계 */
   function hintStage(q) {
     const h = state.hints[q.id];
     if (!h) return 0;
@@ -685,13 +730,30 @@
     return 0;
   }
 
+  function fmtCountdown(ms) {
+    const t = Math.ceil(Math.max(0, ms) / 1000);
+    const m = Math.floor(t / 60), s = t % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function hintRemainMs(q) {
+    if (state.hintInstant) return 0;
+    if (state.hintReady && state.hintReady[q.id]) return 0;
+    if (hintStage(q) > 0) return 0;          // 이미 힌트를 연 문제는 버튼 유지
+    const t0 = state.qEnter[q.id] || Date.now();
+    return Math.max(0, HINT_DELAY_MS - (Date.now() - t0));
+  }
+
   function hintsHTML(q) {
     const v = q.video;
     const watch = v ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id) : '';
-    return `<div class="hint-zone" id="hintZone">
-      <div class="hint-bar${v ? ' has-video' : ''}" role="group" aria-label="힌트">
-        ${v ? `<button class="hint-btn video-hint-btn" type="button" id="btnVideoToggle" aria-expanded="false" aria-controls="videoPanel">🎬 영상 힌트</button>` : ''}
-        <button class="hint-btn hint-main-btn" type="button" id="btnHintMain" aria-expanded="false" aria-controls="hintPanel">💡 힌트 보기</button>
+    const remain = hintRemainMs(q);
+    const locked = remain > 0;
+    return `<div class="hint-zone${locked ? ' is-locked' : ' is-ready'}" id="hintZone" data-hint-delay="${HINT_DELAY_SEC}">
+      <div class="hint-countdown" id="hintCountdown" role="status" aria-live="off"${locked ? '' : ' hidden'}><span class="hc-ico" aria-hidden="true">⏳</span> 힌트 열림까지 <b id="hintCountdownTime">${fmtCountdown(remain)}</b></div>
+      <div class="hint-bar${v ? ' has-video' : ''}${locked ? '' : ' hint-reveal'}" id="hintBar" role="group" aria-label="힌트"${locked ? ' hidden' : ''}>
+        ${v ? `<button class="hint-btn video-hint-btn" type="button" id="btnVideoToggle" aria-expanded="false" aria-controls="videoPanel"><span class="hint-ico" aria-hidden="true">🎬</span><span class="hint-lbl" id="btnVideoLabel">영상 힌트</span></button>` : ''}
+        <button class="hint-btn hint-main-btn" type="button" id="btnHintMain" aria-expanded="false" aria-controls="hintPanel"><span class="hint-ico" aria-hidden="true">💡</span><span class="hint-lbl" id="btnHintLabel">힌트 보기</span></button>
       </div>
       ${v ? `<div class="hint-panel video-panel" id="videoPanel">
         <div class="video-frame-holder" id="videoBody"></div>
@@ -707,7 +769,7 @@
   }
 
   function renderHintPanel(q) {
-    const panel = $('#hintPanel'), content = $('#hintContent'), btn = $('#btnHintMain');
+    const panel = $('#hintPanel'), content = $('#hintContent'), btn = $('#btnHintMain'), lbl = $('#btnHintLabel');
     if (!panel || !content) return;
     const st = hintStage(q);
     if (st === 0) {
@@ -725,10 +787,10 @@
     }
     if (btn) {
       btn.setAttribute('aria-expanded', st > 0 ? 'true' : 'false');
-      btn.textContent = st === 0 ? '💡 힌트 보기' : (st === 1 ? '🔎 결정적 단서 보기' : '✓ 힌트 모두 열림');
       btn.classList.toggle('is-open', st > 0);
       btn.classList.toggle('is-final', st >= 2);
     }
+    if (lbl) lbl.textContent = st === 0 ? '힌트 보기' : (st === 1 ? '결정적 단서 보기' : '힌트 모두 열림');
   }
 
   function revealHintStage(q, idx) {
@@ -741,6 +803,29 @@
     renderHintPanel(q);
     SFX.hint();
     toast((idx === 0 ? '핵심 힌트 공개' : '결정적 단서 공개') + ' — 누적 힌트 ' + state.hintsUsed + '개');
+  }
+
+  // 60초 경과 확인 · 카운트다운 갱신 (setInterval 250ms)
+  function updateHintTimer() {
+    if (state.phase !== 'question' || ui.solved) return;
+    const q = currentQ(); if (!q) return;
+    const cd = $('#hintCountdown'), tm = $('#hintCountdownTime'), bar = $('#hintBar'), zone = $('#hintZone');
+    if (!cd || !bar) return;
+    const remain = hintRemainMs(q);
+    if (remain > 0) {
+      if (tm) { const txt = fmtCountdown(remain); if (tm.textContent !== txt) tm.textContent = txt; }
+      return;
+    }
+    if (!bar.hidden) return;   // 이미 열려 있다
+    cd.hidden = true;
+    bar.hidden = false;
+    bar.classList.remove('hint-reveal');
+    void bar.offsetWidth;
+    bar.classList.add('hint-reveal', 'hint-pulse');
+    if (zone) { zone.classList.remove('is-locked'); zone.classList.add('is-ready'); }
+    SFX.hint();
+    toast('⏳ 60초 경과 — 힌트 버튼이 열렸다!');
+    window.setTimeout(() => { const b = $('#hintBar'); if (b) b.classList.remove('hint-pulse'); }, 3400);
   }
 
   function bindHintEvents(q) {
@@ -767,17 +852,17 @@
     const vt = $('#btnVideoToggle');
     if (!vt || !q.video) return;
     vt.addEventListener('click', () => {
-      const panel = $('#videoPanel'), body = $('#videoBody'); if (!panel || !body) return;
+      const panel = $('#videoPanel'), body = $('#videoBody'), lbl = $('#btnVideoLabel'); if (!panel || !body) return;
       const open = vt.getAttribute('aria-expanded') === 'true';
       if (open) {
         panel.classList.remove('open');
-        vt.setAttribute('aria-expanded', 'false'); vt.textContent = '🎬 영상 힌트';
+        vt.setAttribute('aria-expanded', 'false'); if (lbl) lbl.textContent = '영상 힌트';
         window.setTimeout(() => { if (vt.getAttribute('aria-expanded') === 'false') body.innerHTML = ''; }, 320);
       } else {
         // 버튼을 누를 때에만 iframe 생성 (초기 로딩 0 · 자동재생 차단 환경 대응)
         body.innerHTML = `<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(q.video.id)}?autoplay=1&rel=0" title="${esc(q.video.title || '힌트 영상')}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
         void panel.offsetWidth; panel.classList.add('open');
-        vt.setAttribute('aria-expanded', 'true'); vt.textContent = '🎬 영상 힌트 닫기 ✕';
+        vt.setAttribute('aria-expanded', 'true'); if (lbl) lbl.textContent = '영상 힌트 닫기 ✕';
       }
       SFX.click();
     });
@@ -804,6 +889,7 @@
             </button>
             <figcaption class="clue-cap"><span>${esc(c.caption)}</span><span class="zoom-pill">탭해서 확대</span></figcaption>
           </figure>`).join('')}</div>` : ''}
+        ${q.tip ? `<aside class="reason-tip" id="reasonTip" aria-label="추리 TIP"><p class="rt-text">${esc(q.tip)}</p></aside>` : ''}
         <div class="card q-card" id="qCard">
           <div id="answerArea">${answerAreaHTML(q)}</div>
           <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
@@ -935,10 +1021,9 @@
     // 힌트 (초단순화: 영상 힌트 토글 + 2단계 힌트)
     bindHintEvents(q);
 
-    // 다음
+    // 다음 단서로 이동 — 페이지 전환 시 전자음 없음(무음)
     const next = $('#btnNext');
     if (next) next.addEventListener('click', () => {
-      SFX.click();
       if (state.q + 1 < act.questions.length) { state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; go('question'); }
       else { go('actClear'); }
     });
@@ -1626,7 +1711,6 @@
           <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 다음 무대로 들어갑니다.</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn2" type="button" hidden>🔊 소리 켜기</button>
-            <button class="btn btn-sm" id="skipUnlock" type="button">건너뛰기 →</button>
           </div>
         </div>
       </div>`, true);
@@ -1654,7 +1738,6 @@
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
-    $('#skipUnlock').addEventListener('click', () => { try { v.pause(); } catch (e) {} nextAfterVideo(); });
   }
 
   /* ---------- Finale / certificate ---------- */
@@ -1819,27 +1902,63 @@
   /* ============================================================
      Lightbox
      ============================================================ */
-  let lb = { baseW: 640, zoom: 1 };
+  // 라이트박스: 화면 안에 이미지 전체가 한눈에 들어오게 맞추고(최대 92vw × 78dvh),
+  // ＋/－ 버튼은 1.0 → 1.4 → 1.8 배율로 단계 조절. 이미지/배경 재클릭 시 즉시 닫기 유지.
+  const LB_ZOOMS = [1, 1.4, 1.8];
+  let lb = { zoom: 1, baseW: 0, baseH: 0 };
+  function applyLightboxZoom(z) {
+    const img = $('#lbImg'), sc = $('#lbScroll');
+    let best = 1e9, idx = 0;
+    LB_ZOOMS.forEach((v, k) => { const d = Math.abs(v - z); if (d < best) { best = d; idx = k; } });
+    lb.zoom = LB_ZOOMS[idx];
+    if (lb.zoom <= 1.001) {
+      img.style.width = ''; img.style.height = ''; img.classList.remove('zoomed');
+    } else {
+      img.classList.add('zoomed');
+      img.style.width = Math.round(lb.baseW * lb.zoom) + 'px';
+      img.style.height = Math.round(lb.baseH * lb.zoom) + 'px';
+    }
+    const zl = $('#lbZoom'); if (zl) zl.textContent = Math.round(lb.zoom * 100) + '%';
+    if (!sc) return;
+    if (lb.zoom > 1.001) {
+      window.requestAnimationFrame(() => {
+        sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2);
+        sc.scrollTop = Math.max(0, (sc.scrollHeight - sc.clientHeight) / 2);
+      });
+    } else { sc.scrollLeft = 0; sc.scrollTop = 0; }
+  }
+  function fitLightbox() {
+    const img = $('#lbImg'), sc = $('#lbScroll');
+    if (!img.naturalWidth) return;
+    const maxW = Math.min(window.innerWidth * 0.92, (sc.clientWidth || window.innerWidth) - 16);
+    const maxH = window.innerHeight * 0.78;
+    const s = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    lb.baseW = Math.max(1, Math.round(img.naturalWidth * s));
+    lb.baseH = Math.max(1, Math.round(img.naturalHeight * s));
+    applyLightboxZoom(1);
+  }
   function openLightbox(src, alt, cap) {
     const box = $('#lightbox'), img = $('#lbImg'), sc = $('#lbScroll');
     img.src = src; img.alt = alt || ''; $('#lbCap').textContent = cap || '';
+    img.style.width = ''; img.style.height = ''; img.classList.remove('zoomed');
+    lb = { zoom: 1, baseW: 0, baseH: 0 };
+    const zl = $('#lbZoom'); if (zl) zl.textContent = '100%';
     box.hidden = false; document.body.style.overflow = 'hidden';
-    const fit = () => {
-      const cw = Math.max(240, Math.min(sc.clientWidth - 16, window.innerWidth - 16));
-      lb.baseW = cw; lb.zoom = 1;
-      img.style.width = cw + 'px';
-    };
-    if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+    if (sc) { sc.scrollLeft = 0; sc.scrollTop = 0; }
+    if (img.complete && img.naturalWidth) fitLightbox(); else img.addEventListener('load', fitLightbox, { once: true });
   }
   function closeLightbox() { $('#lightbox').hidden = true; document.body.style.overflow = ''; }
-  function zoomLightbox(f) {
-    const img = $('#lbImg');
-    lb.zoom = Math.max(0.5, Math.min(5, lb.zoom * f));
-    img.style.width = Math.round(lb.baseW * lb.zoom) + 'px';
+  function zoomLightbox(dir) {
+    if (!lb.baseW) fitLightbox();
+    let idx = 0, best = 1e9;
+    LB_ZOOMS.forEach((v, k) => { const d = Math.abs(v - lb.zoom); if (d < best) { best = d; idx = k; } });
+    idx = Math.max(0, Math.min(LB_ZOOMS.length - 1, idx + dir));
+    applyLightboxZoom(LB_ZOOMS[idx]);
   }
   $('#lbClose').addEventListener('click', closeLightbox);
-  $('#lbIn').addEventListener('click', () => zoomLightbox(1.35));
-  $('#lbOut').addEventListener('click', () => zoomLightbox(1 / 1.35));
+  $('#lbIn').addEventListener('click', () => zoomLightbox(1));
+  $('#lbOut').addEventListener('click', () => zoomLightbox(-1));
+  window.addEventListener('resize', () => { if (!$('#lightbox').hidden) fitLightbox(); });
   // 확대 이미지 자체(또는 배경)를 다시 클릭하면 바로 닫힌다. ＋/－/× 버튼과 ESC는 그대로 동작.
   $('#lightbox').addEventListener('click', (e) => {
     if (e.target === $('#lightbox') || e.target === $('#lbScroll') || e.target === $('#lbImg') || e.target === $('#lbCap')) closeLightbox();
@@ -1898,6 +2017,8 @@
 
   function openTeacherPanel() {
     const remain = state.pausedRemain != null ? state.pausedRemain : (state.started && state.timerEnd ? Math.max(0, state.timerEnd - Date.now()) : META.durationMin * 60000);
+    const curQ = state.phase === 'question' && !ui.solved ? currentQ() : null;
+    const curCd = curQ ? Math.ceil(hintRemainMs(curQ) / 1000) : 0;
     const actsHtml = DATA.acts.map((act, ai) => `
       <div class="card tight" style="background:#0e131d; box-shadow:none">
         <div class="row" style="justify-content:space-between; align-items:center">
@@ -1909,7 +2030,7 @@
           <button class="btn btn-sm" data-tj-clear="${ai}" type="button">ACT 클리어 처리</button>
         </div>
         <div class="tq-list" style="margin-top:8px">
-          ${act.questions.map((q, qi) => `<div class="tq"><div><div class="tname">Q${qi + 1}. ${esc(q.title)}</div><div class="tctx">${qi < state.cleared[ai] ? '통과' : (qi === state.cleared[ai] ? '현재' : '미통과')}</div></div><button class="btn tbtn" data-tj-q="${ai}:${qi}" type="button">이 문제로 점프</button></div>`).join('')}
+          ${act.questions.map((q, qi) => `<div class="tq"><div><div class="tname">Q${qi + 1}. ${esc(q.title)}</div><div class="tctx">${qi < state.cleared[ai] ? '통과' : (qi === state.cleared[ai] ? '현재' : '미통과')}</div></div><span class="tq-btns"><button class="btn tbtn" data-tj-hint="${ai}:${qi}" type="button">힌트 열기</button><button class="btn tbtn" data-tj-q="${ai}:${qi}" type="button">이 문제로 점프</button></span></div>`).join('')}
         </div>
       </div>`).join('');
 
@@ -1925,6 +2046,11 @@
           <button class="btn btn-sm" id="tpAdd10" type="button">+10분</button>
           <button class="btn btn-sm" id="tpPause" type="button">${state.pausedRemain != null ? '▶ 재개' : '⏸ 일시정지'}</button>
           <button class="btn btn-sm btn-danger" id="tpWipe" type="button">전체 초기화</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 60초 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
+          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 60초 리셋</button>
+          <span class="small muted" style="align-self:center">힌트 해금까지 <b style="color:var(--amber); font-size:16px" id="tpHintStat">${curQ ? (curCd > 0 ? curCd + '초' : '열림') : '문제 화면 아님'}</b>${state.hintInstant ? ' · 전체 즉시 열기 ON' : ''}</span>
         </div>
       </div>
       <div class="row" style="margin-top:12px">
@@ -1950,7 +2076,9 @@
       else { state.pausedRemain = Math.max(0, state.timerEnd - Date.now()); }
       save(); openTeacherPanel();
     });
-    $('#tpWipe').addEventListener('click', () => { if (confirm('모든 진행 기록을 지우고 첫 화면으로 돌아갑니다. 계속할까요?')) { closeModal(); resetAll(); } });
+    $('#tpWipe').addEventListener('click', () => {
+      if (confirm('모든 진행 기록을 지우고 첫 화면으로 돌아갑니다. 계속할까요?')) { closeModal(); resetAll(); }
+    });
     $('#tpAnswers').addEventListener('click', openAnswersModal);
     $('#tpFinish').addEventListener('click', () => {
       for (let i = 0; i < DATA.acts.length; i++) state.cleared[i] = DATA.acts[i].questions.length;
@@ -1960,7 +2088,32 @@
       if (!state.startAt) state.startAt = state.endedAt - 1;
       save(); closeModal(); go('finale');
     });
-
+    // 힌트 즉시 열기(전체) 토글 · 현재 문제 60초 타이머 리셋 (교사용 시간 검증)
+    $('#tpHintInstant').addEventListener('click', () => {
+      state.hintInstant = !state.hintInstant; save();
+      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 60초 없이 버튼이 보입니다.' : '힌트 60초 잠금 복원 — 문제 진입 후 60초 뒤 열립니다.');
+      openTeacherPanel();
+      if (state.phase === 'question' && !ui.solved) render();
+    });
+    $('#tpHintReset').addEventListener('click', () => {
+      if (state.phase !== 'question') { toast('문제 화면에서만 사용할 수 있습니다.'); return; }
+      const q = currentQ(); if (!q) return;
+      state.hintInstant = false;
+      if (!state.hintReady) state.hintReady = {};
+      state.hintReady[q.id] = false;
+      state.qEnter[q.id] = Date.now();
+      save(); closeModal(); render();
+      toast('현재 문제의 힌트 타이머를 60초로 다시 시작했습니다.');
+    });
+    const jumpQ = (a, qi, forceHint) => {
+      const qid = DATA.acts[a].questions[qi].id;
+      for (let i = 0; i < a; i++) state.cleared[i] = DATA.acts[i].questions.length;
+      state.cleared[a] = Math.max(state.cleared[a] || 0, qi);
+      state.act = a; state.q = qi; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
+      if (forceHint) { if (!state.hintReady) state.hintReady = {}; state.hintReady[qid] = true; }
+      if (!state.started) { state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000; }
+      save(); closeModal(); go('question');
+    };
     $$('[data-tj-act]', $('#modalRoot')).forEach((b) => b.addEventListener('click', () => {
       const a = Number(b.dataset.tjAct);
       for (let i = 0; i < a; i++) state.cleared[i] = DATA.acts[i].questions.length;
@@ -1970,11 +2123,11 @@
     }));
     $$('[data-tj-q]', $('#modalRoot')).forEach((b) => b.addEventListener('click', () => {
       const [a, qi] = b.dataset.tjQ.split(':').map(Number);
-      for (let i = 0; i < a; i++) state.cleared[i] = DATA.acts[i].questions.length;
-      state.cleared[a] = Math.max(state.cleared[a] || 0, qi);
-      state.act = a; state.q = qi; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
-      if (!state.started) { state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000; }
-      save(); closeModal(); go('question');
+      jumpQ(a, qi, false);
+    }));
+    $$('[data-tj-hint]', $('#modalRoot')).forEach((b) => b.addEventListener('click', () => {
+      const [a, qi] = b.dataset.tjHint.split(':').map(Number);
+      jumpQ(a, qi, true);
     }));
     $$('[data-tj-clear]', $('#modalRoot')).forEach((b) => b.addEventListener('click', () => {
       const a = Number(b.dataset.tjClear);
@@ -2037,6 +2190,7 @@
   setInterval(() => {
     updateTimerDisplay();
     updateSortTimer();
+    updateHintTimer();
   }, 250);
 
   // 시작
