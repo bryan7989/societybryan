@@ -140,7 +140,7 @@
       phase: 'landing', act: 0, q: 0,
       cleared: [0, 0, 0], qEnter: {}, hints: {}, hintAt: {}, hintWrongBase: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
       hintReady: {}, hintInstant: false,
-      muted: false, openingSeen: false, unlockSeen: [false, false, false]
+      muted: false, openingSeen: false, unlockSeen: [false, false, false], jigsaw: {}, maze: {}, graph: {}
     };
   }
 
@@ -155,10 +155,10 @@
   const HINT2_WRONG_NEED = 3;
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
-    tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null,
+    tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null,
     lastWrong: {}, lastFeedback: null, certSaved: false
   };
-  const WIDGET_TYPES = ['tile', 'keypad', 'cipher', 'lunch', 'wordcards', 'maze'];
+  const WIDGET_TYPES = ['tile', 'keypad', 'lunch', 'wordcards', 'maze'];
 
   function loadState() {
     try {
@@ -293,6 +293,20 @@
       tone(420, 0, 0.03, 'triangle', 0.03, 260);
       noise(0.03, 900, 0.022);
     },
+    // 금고 회전 다이얼 클릭 기계음 — 짧고 기분 좋은 짤깍(금속 톡 + 작은 공명)
+    safeTick() {
+      if (state.muted) return; ensureAudio(); if (!actx) return;
+      tone(620, 0, 0.028, 'triangle', 0.038, 380);
+      tone(1080, 0, 0.02, 'sine', 0.022, 860);
+      noise(0.035, 1150, 0.026);
+    },
+    // 전등 스위치 — 딸깍 + 짧은 형광등 웅— 소리
+    switchOn() {
+      if (state.muted) return; ensureAudio(); if (!actx) return;
+      tone(300, 0, 0.03, 'triangle', 0.045, 220);
+      noise(0.035, 2400, 0.03);
+      tone(118, 0.03, 0.32, 'triangle', 0.028, 112);
+    },
     dtmf(key) {
       if (state.muted) return; ensureAudio(); if (!actx) return;
       const f = DTMF_FREQ[key]; if (!f) return;
@@ -323,6 +337,76 @@
       });
     }
   };
+
+  /* ---------- ACT 1 진입 미스터리 배경음 (Web Audio 자체 합성 · 외부 URL 없음) ----------
+     브리핑/등록에서 ACT 1 인트로로 넘어갈 때 한 번 흐른다.
+     저음 드론(55Hz 계열 맥놀이) + 단3도·단2도 미세 불협 + 저역 노이즈 여운을
+     로우패스 필터와 부드러운 페이드 인/아웃으로 다듬는다. 음소거(state.muted)면 재생하지 않는다. */
+  let act1Drone = null;
+  function stopAct1Drone(fadeSec) {
+    if (!act1Drone) return;
+    const cur = act1Drone; act1Drone = null;
+    document.body.classList.remove('act1-drone-on');
+    if (!actx) return;
+    try {
+      const t = actx.currentTime, f = Math.max(0.05, fadeSec == null ? 1.2 : fadeSec);
+      cur.master.gain.cancelScheduledValues(t);
+      cur.master.gain.setValueAtTime(Math.max(0.0001, cur.master.gain.value), t);
+      cur.master.gain.exponentialRampToValueAtTime(0.0001, t + f);
+      cur.nodes.forEach((n) => { try { n.stop(t + f + 0.08); } catch (e) {} });
+    } catch (e) {}
+  }
+  function playAct1Drone() {
+    if (state.muted) return;
+    ensureAudio(); if (!actx) return;
+    stopAct1Drone(0.2);
+    const t0 = actx.currentTime + 0.04;
+    const dur = 6.6;                                // 페이드 인 1.2s → 유지 → 페이드 아웃 + 여운
+    const master = actx.createGain();
+    master.gain.setValueAtTime(0.0001, t0);
+    master.gain.exponentialRampToValueAtTime(0.075, t0 + 1.2);
+    master.gain.setValueAtTime(0.075, t0 + 3.4);
+    master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.6;
+    lp.frequency.setValueAtTime(300, t0);
+    lp.frequency.linearRampToValueAtTime(560, t0 + 1.8);
+    lp.frequency.exponentialRampToValueAtTime(170, t0 + dur);
+    lp.connect(master); master.connect(actx.destination);
+    const nodes = [];
+    const addOsc = (type, freq, detune, gain) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0); o.detune.setValueAtTime(detune || 0, t0);
+      g.gain.setValueAtTime(gain, t0);
+      o.connect(g); g.connect(lp); o.start(t0); o.stop(t0 + dur + 0.1);
+      nodes.push(o);
+    };
+    addOsc('sine', 55.0, 0, 0.55);        // A1 저음
+    addOsc('sine', 55.7, 0, 0.45);        // 살짝 어긋나 천천히 출렁이는 맥놀이
+    addOsc('triangle', 110.0, -4, 0.15);  // 옥타브 배음
+    addOsc('sine', 164.8, 3, 0.09);       // 단3도 긴장감
+    addOsc('sine', 58.27, -6, 0.07);      // 단2도 미세 불협
+    const lfo = actx.createOscillator(), lfoGain = actx.createGain();
+    lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.17, t0);
+    lfoGain.gain.setValueAtTime(70, t0);
+    lfo.connect(lfoGain); lfoGain.connect(lp.frequency);
+    lfo.start(t0); lfo.stop(t0 + dur + 0.1); nodes.push(lfo);
+    // 낮은 대역의 부드러운 공기 소리(여운)
+    const len = Math.max(1, Math.floor(actx.sampleRate * 2.4));
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 9; }
+    const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const nlp = actx.createBiquadFilter(); nlp.type = 'lowpass'; nlp.frequency.value = 320; nlp.Q.value = 0.5;
+    const ng = actx.createGain();
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.exponentialRampToValueAtTime(0.55, t0 + 1.9);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(nlp); nlp.connect(ng); ng.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.1); nodes.push(src);
+    act1Drone = { master, nodes };
+    document.body.classList.add('act1-drone-on');
+  }
 
   /* ============================================================
      HUD
@@ -422,6 +506,7 @@
       case 'actIntro': renderActIntro(); break;
       case 'question': renderQuestion(); break;
       case 'actClear': renderActClear(); break;
+      case 'sealBreak': renderSealBreak(); break;
       case 'unlockVideo': renderUnlockVideo(); break;
       case 'finale': renderFinale(); break;
       case 'cert': renderCert(); break;
@@ -480,8 +565,9 @@
   }
 
   function resetAll() {
+    stopAct1Drone(0.1);
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-    state = freshState(); ui = { currentQid: null, solved: false, compose: [], dial: [], sort: null, tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, lastWrong: {}, lastFeedback: null, certSaved: false };
+    state = freshState(); ui = { currentQid: null, solved: false, compose: [], dial: [], sort: null, tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null, safe: null, gdp: null, gdpPick: null, lastWrong: {}, lastFeedback: null, certSaved: false };
     render();
   }
 
@@ -532,7 +618,6 @@
         <div class="video-stage vstage" id="openStage">
           <video id="openVideo" src="assets/video/opening.mp4" poster="assets/video/opening_poster.jpg" playsinline preload="auto"></video>
           <div class="vid-curtain" aria-hidden="true"></div>
-          <button class="video-skip" id="btnSkipOpen" type="button" aria-label="오프닝 영상 건너뛰기">건너뛰기 ⏭</button>
           <div class="video-sub"><span id="openSub"></span></div>
           <div class="video-end" id="openEnd">
             <div class="ve-kicker">OPENING END</div>
@@ -542,7 +627,7 @@
           </div>
         </div>
         <div class="video-actions">
-          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 사건 브리핑으로 들어갑니다. <b>건너뛰기</b>로 바로 넘어갈 수 있고, 영상이 재생되는 동안에는 90분 타이머가 멈춥니다. (소리가 나지 않으면 아래 버튼)</span>
+          <span class="muted small">오프닝 영상은 끝까지 시청합니다. 영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 사건 브리핑으로 들어갑니다. 영상이 재생되는 동안에는 90분 타이머가 멈춥니다. (소리가 나지 않으면 아래 버튼)</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn" type="button" hidden>🔊 소리 켜기</button>
           </div>
@@ -552,16 +637,14 @@
     const stage = $('#openStage');
     const unm = $('#unmuteBtn');
     const endOv = $('#openEnd');
-    const skipBtn = $('#btnSkipOpen');
     const enterBrief = () => { resumeTimerAfterVideo(); state.openingSeen = true; go('brief'); };
     if (unm) unm.addEventListener('click', () => { v.muted = false; v.volume = 1; unm.hidden = true; v.play().catch(() => {}); });
-    // 영상이 끝나도 자동 전환하지 않고 — 종료 버튼(📂)을 직접 눌러 들어간다
-    bindVideo(v, DATA.openingLines, () => { if (endOv) endOv.classList.add('show'); if (skipBtn) skipBtn.hidden = true; }, stage, $('#openSub'), unm);
+    // 오프닝은 끝까지 시청한다. 영상이 끝나면 종료 오버레이 버튼(📂)으로 직접 들어간다.
+    bindVideo(v, DATA.openingLines, () => { if (endOv) endOv.classList.add('show'); }, stage, $('#openSub'), unm);
     bindVideoTimer(v);
-    if (skipBtn) skipBtn.addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} enterBrief(); });
     $('#btnOpenNext').addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} enterBrief(); });
     $('#btnOpenReplay').addEventListener('click', () => {
-      SFX.click(); if (endOv) endOv.classList.remove('show'); if (skipBtn) skipBtn.hidden = false;
+      SFX.click(); if (endOv) endOv.classList.remove('show');
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
@@ -633,6 +716,7 @@
       state.hintReady = {}; state.act = 0; state.q = 0;
       SFX.unlock();
       go('actIntro');
+      if (state.act === 0) playAct1Drone();
     });
   }
 
@@ -663,7 +747,7 @@
           <span class="muted small" style="align-self:center">ACT ${ai + 1} / 3 · 진행 ${solvedCount()} / ${totalQuestions()}</span>
         </div>
       </div>`, true);
-    $('#btnActGo').addEventListener('click', () => { SFX.click(); state.q = state.cleared[ai]; go('question'); });
+    $('#btnActGo').addEventListener('click', () => { SFX.click(); if (ai === 0) stopAct1Drone(0.8); state.q = state.cleared[ai]; go('question'); });
   }
 
   /* ---------- Question helpers ---------- */
@@ -677,16 +761,20 @@
     ui.compose = [];
     ui.dial = [];
     ui.sort = null;
-    ui.tile = null; ui.pad = ''; ui.cipher = []; ui.lunch = null; ui.words = null; ui.maze = null;
+    ui.tile = null; ui.pad = ''; ui.cipher = []; ui.lunch = null; ui.words = null; ui.maze = null; ui.alpha = []; ui.jigsawPicked = null; ui.safe = null;
     if (q.inputType === 'codebuild' && q.parts) ui.compose = q.parts.map((p) => (p.kind === 'input' ? '' : null));
+    if (q.inputType === 'multi' && q.parts) ui.compose = q.parts.map(() => null);
+    if (q.gdpMatch) { ui.gdp = Array(q.gdpMatch.desc.length).fill(null); ui.gdpPick = null; }
+    if (q.inputType === 'oxtext' && q.parts) ui.compose = q.parts.map(() => null);
     if (q.inputType === 'dial') ui.dial = Array.from({ length: q.digits || 4 }, () => 0);
+    if (q.inputType === 'letterdial') ui.alpha = Array.from({ length: q.digits || 4 }, () => 0);
+    if (q.inputType === 'safeDial') ui.safe = { rot: 0, steps: [] };
     if (q.inputType === 'sort') ui.sort = { order: q.cards.map((c) => c.id), picked: null, deadline: Date.now() + (q.sortTime || 90) * 1000, timeout: false };
     if (q.inputType === 'tile') ui.tile = tileFresh(q);
     if (q.inputType === 'keypad') ui.pad = '';
-    if (q.inputType === 'cipher') ui.cipher = [];
     if (q.inputType === 'lunch') ui.lunch = lunchFresh(q);
     if (q.inputType === 'wordcards') ui.words = wordcardsFresh(q);
-    if (q.inputType === 'maze') ui.maze = mazeFresh(q);
+    if (q.inputType === 'maze') ui.maze = mazeLoad(q);
   }
 
   function optionList(q) {
@@ -732,11 +820,70 @@
       <div class="wheel" data-wheel="${i}">
         <button type="button" data-inc="${i}" data-d="1" aria-label="${i + 1}번째 자리 올리기">▲</button>
         <div class="digit" data-digit="${i}" role="button" tabindex="0" aria-label="${i + 1}번째 자리 숫자 ${d} — 누르면 +1">${d}</div>
-        <button type="button" data-inc="${i}" data-d="-1" aria-label="${i + 1}번째 자리 내리기">▼</button>
-      </div>`).join('')}</div>`;
+        <button type="button" data-inc="${i}" data-d="-1" aria-label="${i + 1}번째 자리 내리기">▼</button>      </div>`).join('')}</div>`;
+  }
+
+  // 원형 금고 회전 다이얼 자물쇠 (a2q1): ◀ 왼쪽(반시계) / ▶ 오른쪽(시계) 1칸=36° · 방향이 바뀔 때마다 새 단계
+  function safeDialHTML(q) {
+    const s = ui.safe || { rot: 0, steps: [] };
+    const ticks = Array.from({ length: 10 }, (_, i) => `<i style="transform: rotate(${i * 36}deg)"></i>`).join('');
+    return `<div class="safe-wrap" id="safeWrap">
+      <div class="safe-head"><span class="kicker">금고 회전 다이얼</span><span class="muted small">1칸 = 36° · 유리 = 1칸, 불리 = 2칸 · ①← ②→ ③← ④→</span></div>
+      <div class="safe-body">
+        <button type="button" class="safe-arrow left" data-safe-dir="L" aria-label="왼쪽으로 1칸 돌리기 (반시계)"><span aria-hidden="true">◀</span><b>왼쪽</b></button>
+        <div class="safe-dial-holder">
+          <div class="safe-dial" id="safeDial" style="--rot:${s.rot}deg" aria-hidden="true">
+            <div class="safe-ring">${ticks}</div>
+            <div class="safe-handle"></div>
+            <div class="safe-mark"></div>
+          </div>
+          <div class="safe-readout"><span class="muted small">누른 횟수</span><b id="safeCount">${s.steps.reduce((n, x) => n + x.n, 0)}</b></div>
+        </div>
+        <button type="button" class="safe-arrow right" data-safe-dir="R" aria-label="오른쪽으로 1칸 돌리기 (시계)"><span aria-hidden="true">▶</span><b>오른쪽</b></button>
+      </div>
+      <div class="safe-chips" id="safeChips" aria-live="polite">${safeChipsHTML(s)}</div>
+      <div class="row"><button type="button" class="btn btn-sm" id="btnSafeReset">↺ 처음부터</button><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
+      <p class="muted small">버튼을 누를 때마다 다이얼이 1칸(36°)씩 부드럽게 돌아간다. 같은 방향으로 연달아 누르면 횟수로 합산되고(예: 왼쪽 2번 → ←2), 방향이 바뀔 때마다(← → ← →) 새 단계로 기록된다.</p>
+    </div>`;
+  }
+  function safeChipsHTML(s) {
+    if (!s || !s.steps.length) return '<span class="muted small">아직 돌리지 않았다 — ①부터 ④까지 순서대로 돌려라</span>';
+    return s.steps.map((x, i) => `<span class="safe-chip${i === s.steps.length - 1 ? ' cur' : ''}">${x.d === 'L' ? '←' : '→'}${x.n}</span>`).join('<span class="safe-sep" aria-hidden="true">·</span>');
+  }
+  function safeRecordString() {
+    const s = ui.safe; if (!s) return '';
+    return s.steps.map((x) => x.d + x.n).join('').toUpperCase();
+  }
+  function updateSafeDial() {
+    const s = ui.safe; if (!s) return;
+    const dial = $('#safeDial'); if (dial) dial.style.setProperty('--rot', s.rot + 'deg');
+    const cnt = $('#safeCount'); if (cnt) cnt.textContent = String(s.steps.reduce((n, x) => n + x.n, 0));
+    const chips = $('#safeChips'); if (chips) chips.innerHTML = safeChipsHTML(s);
+  }
+  function onSafeTurn(dir) {
+    const s = ui.safe; if (!s || ui.solved) return;
+    const last = s.steps[s.steps.length - 1];
+    if (last && last.d === dir) last.n += 1;
+    else s.steps.push({ d: dir, n: 1 });
+    s.rot += (dir === 'R' ? 1 : -1) * 36;
+    SFX.safeTick(); updateSafeDial();
   }
 
   function numCircle(n) { return String.fromCharCode(0x2460 + n - 1); }
+
+  // 4자리 영문 알파벳 다이얼 자물쇠 (A~Z 휠 4개 · ▲/▼로 돌려 맞춘다)
+  function alphaDialHTML(q) {
+    const alpha = ui.alpha || [];
+    return `<div class="dial alpha-dial" id="alphaDial" role="group" aria-label="영문 알파벳 다이얼 자물쇠">${alpha.map((n, i) => {
+      const ch = String.fromCharCode(65 + n);
+      return `
+      <div class="wheel" data-awheel="${i}">
+        <button type="button" data-ainc="${i}" data-d="1" aria-label="${i + 1}번째 글자 다음 알파벳">▲</button>
+        <div class="digit alpha-digit" data-adigit="${i}" role="button" tabindex="0" aria-label="${i + 1}번째 글자 ${ch} — 누르면 다음 알파벳">${ch}</div>
+        <button type="button" data-ainc="${i}" data-d="-1" aria-label="${i + 1}번째 글자 이전 알파벳">▼</button>
+      </div>`;
+    }).join('')}</div>`;
+  }
 
   function sortPickHintHTML(q) {
     if (!ui.sort || !ui.sort.picked) return '카드를 탭해 고르면 노란 테두리로 들립니다 — 옮길 자리의 카드를 탭하세요.';
@@ -776,15 +923,60 @@
     }
     if (q.inputType === 'tile') return tileHTML(q);
     if (q.inputType === 'keypad') return keypadHTML(q);
-    if (q.inputType === 'cipher') return cipherHTML(q);
     if (q.inputType === 'lunch') return lunchHTML(q);
     if (q.inputType === 'wordcards') return wordcardsHTML(q);
     if (q.inputType === 'maze') return mazeHTML(q);
-    if (q.inputType === 'codebuild') {
+    if (q.inputType === 'letterdial') {
       return `<div class="stack" style="gap:12px">
+        ${alphaDialHTML(q)}
+        <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
+        <p class="muted small">▲·▼ 버튼이나 글자를 눌러 자물쇠 네 글자를 A~Z로 돌린 뒤 [잠금 해제]를 누른다. (대소문자 구분 없음)</p>
+      </div>`;
+    }
+    if (q.inputType === 'safeDial') {
+      return `<div class="stack" style="gap:12px">
+        ${q.parts.map(partHTML).join('')}
+        ${safeDialHTML(q)}
+      </div>`;
+    }
+    if (q.inputType === 'pair') {
+      return `<div class="stack" style="gap:12px">
+        ${(q.parts || []).map((p, i) => `<div class="subq pair-field" data-pair="${i}">
+          <div class="sq-label">${esc(p.label || ('입력 ' + (i + 1)))}</div>
+          <div class="sq-q">${esc(p.q || '')}</div>
+          <input class="input big pair-input" id="pairInput${i}" data-pairinput="${i}" type="text" inputmode="${p.numeric ? 'numeric' : 'text'}" maxlength="${p.maxlength || 24}" placeholder="${esc(p.placeholder || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(p.label || ('입력 칸 ' + (i + 1)))}${p.q ? ' — ' + esc(p.q) : ''}">
+        </div>`).join('')}
+        <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
+      </div>`;
+    }
+    if (q.inputType === 'codebuild') {
+      if (q.graphQuiz && !graphSolved(q)) return graphQuizHTML(q);
+      if (q.gdpMatch) {
+        return `<div class="stack" style="gap:12px">
+          <div class="stage-title"><span class="kicker">2단계 · 열린 단서를 보고 ‘국내 총생산의 의미’ 제목 붙이기</span></div>
+          ${gdpHTML(q)}
+        </div>`;
+      }
+      return `<div class="stack" style="gap:12px">
+        ${q.graphQuiz ? '<div class="stage-title"><span class="kicker">2단계 · 열린 단서를 보고 퀴즈 풀이</span></div>' : ''}
         ${q.parts.map(partHTML).join('')}
         ${composeHTML(q)}
         <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
+      </div>`;
+    }
+    if (q.inputType === 'multi') {
+      return `<div class="stack" style="gap:12px">
+        ${q.parts.map(partHTML).join('')}
+        <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
+      </div>`;
+    }
+    if (q.inputType === 'oxtext') {
+      return `<div class="stack" style="gap:12px">
+        ${(q.parts || []).map(partHTML).join('')}
+        <div class="answer-row">
+          <input class="input big" id="ansInput" type="text" inputmode="text" placeholder="${esc(q.placeholder || '정답을 입력')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="핵심 용어 입력">
+          <button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button>
+        </div>
       </div>`;
     }
     if (q.inputType === 'dial') {
@@ -809,7 +1001,13 @@
       </div>`;
     }
     const digits = q.inputType === 'digits';
+    if (q.jigsaw && !jigsawIsSolved(q)) {
+      return `<div class="stack" style="gap:12px">${jigsawHTML(q)}
+        <div class="stage-locked" id="stageLocked"><span aria-hidden="true">🔒</span> 조각을 모두 맞추면 선명한 완성 사진과 정답 입력란이 열립니다.</div>
+      </div>`;
+    }
     return `<div class="stack" style="gap:12px">
+      ${q.jigsaw ? jigsawDoneHTML(q) : ''}
       ${q.options ? optionList(q) : ''}
       <div class="answer-row">
         <input class="input big" id="ansInput" type="text" inputmode="${digits ? 'numeric' : 'text'}" placeholder="${esc(q.placeholder || '정답을 입력')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="정답 입력">
@@ -1035,6 +1233,48 @@
   }
 
   /* ---------- Question render ---------- */
+  // 지도 단서에 붉은 점 ①·②·③ 핫스팟 + 큰 대체 버튼을 함께 붙인다(a1q6).
+  function clueSpotHTML(c, i) {
+    const spots = c.spots || [];
+    const hot = spots.map((s, k) => `<button class="spot-hot" type="button" data-spot="${k}" data-spot-clue="${i}" style="left:${Number(s.x)}%;top:${Number(s.y)}%" aria-label="지점 ${esc(s.n)} 확대 사진과 지리 설명 보기"><span aria-hidden="true">${esc(s.n)}</span></button>`).join('');
+    const btns = spots.map((s, k) => `<button class="btn btn-sm spot-btn" type="button" data-spot="${k}" data-spot-clue="${i}">${esc(s.n)} 지점 보기</button>`).join('');
+    return `<figure class="clue spot-clue" style="margin:0">
+            <div class="spot-map-wrap" id="spotMapWrap">
+              <button class="zoom" type="button" data-zoom="${i}" aria-label="단서 이미지 크게 보기: ${esc(c.caption)}">
+                <img src="${esc(c.img)}" alt="${esc(c.alt)}" decoding="async">
+              </button>
+              ${hot}
+            </div>
+            <figcaption class="clue-cap"><span>${esc(c.caption)}</span><span class="zoom-pill">탭해서 확대</span></figcaption>
+            <div class="spot-btns" role="group" aria-label="지도 지점 확대 사진 보기">
+              ${btns}
+              <span class="muted small spot-note">지도 위 붉은 점이나 버튼을 누르면 해당 지점의 확대 사진과 지리 설명이 열립니다.</span>
+            </div>
+          </figure>`;
+  }
+
+  function clueDarkMapHTML(c, i) {
+    const dm = c.darkmap || {};
+    const zones = dm.zones || [];
+    const zbtns = zones.map((z, k) => `<button class="btn btn-sm dm-switch" type="button" data-dm-zone="${k}" aria-pressed="false">${esc(z.label || ('구역 점등'))}</button>`).join('');
+    const zlayers = zones.map((z, k) => `<div class="dm-zone" data-dm-layer="${k}" style="--zx:${Number(z.x)}%;--zy:${Number(z.y)}%;--zrx:${Number(z.rx)}%;--zry:${Number(z.ry)}%" aria-hidden="true"></div>`).join('');
+    return `<figure class="clue darkmap-clue" style="margin:0">
+            <div class="dm-wrap" id="dmWrap">
+              <div class="dm-stage" id="dmStage" style="--dm-img:url('../${esc(c.img)}')" data-dm-clue="${i}">
+                <img class="dm-lit" src="${esc(c.img)}" alt="${esc(c.alt)}" draggable="false" decoding="async">
+                <img class="dm-dark" src="${esc(dm.dark || c.img)}" alt="" aria-hidden="true" draggable="false">
+                ${zlayers}
+                <div class="dm-reveal" id="dmReveal" aria-hidden="true"></div>
+              </div>
+              <div class="dm-btns" role="group" aria-label="구역별 전등 스위치">
+                ${zbtns}
+              </div>
+              <span class="muted small dm-note">안내도 위를 손가락(마우스)으로 문지르면 손전등처럼 빛이 비춰진다 · 구역 스위치를 누르면 그 구역이 잠시 환해진다.</span>
+            </div>
+            <figcaption class="clue-cap"><span>${esc(c.caption)}</span></figcaption>
+          </figure>`;
+  }
+
   function renderQuestion() {
     const ai = state.act, act = DATA.acts[ai], q = act.questions[state.q];
     if (!state.qEnter[q.id]) { state.qEnter[q.id] = Date.now(); save(); }
@@ -1050,13 +1290,13 @@
         </div>
         <h2 class="q-title">${esc(q.title)}</h2>
         <p class="q-prompt">${esc(q.prompt)}</p>
-        ${q.clues.length ? `<div class="clues">${q.clues.map((c, i) => `
+        ${q.clues.length && (!q.graphQuiz || graphSolved(q)) ? `<div class="clues">${q.clues.map((c, i) => (c.spots && c.spots.length ? clueSpotHTML(c, i) : (c.darkmap ? clueDarkMapHTML(c, i) : `
           <figure class="clue" style="margin:0">
             <button class="zoom" type="button" data-zoom="${i}" aria-label="단서 이미지 크게 보기: ${esc(c.caption)}">
               <img src="${c.img}" alt="${esc(c.alt)}" decoding="async">
             </button>
             <figcaption class="clue-cap"><span>${esc(c.caption)}</span><span class="zoom-pill">탭해서 확대</span></figcaption>
-          </figure>`).join('')}</div>` : ''}
+          </figure>`))).join('')}</div>` : ''}
         ${q.tip ? `<aside class="reason-tip" id="reasonTip" aria-label="추리 TIP"><p class="rt-text">${esc(q.tip)}</p></aside>` : ''}
         <div class="card q-card" id="qCard">
           <div id="answerArea">${answerAreaHTML(q)}</div>
@@ -1129,6 +1369,15 @@
       const i = Number(b.dataset.zoom); const c = q.clues[i]; openLightbox(c.img, c.alt, c.caption);
     }));
 
+    // 지도 지점 확대(핫스팟 + 지점 보기 버튼) → 랜드마크 실사 사진 + 지리 설명 라이트박스
+    $$('[data-spot]', screen).forEach((b) => b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const ci = Number(b.dataset.spotClue), s = q.clues[ci] && q.clues[ci].spots ? q.clues[ci].spots[Number(b.dataset.spot)] : null;
+      if (!s) return;
+      SFX.click();
+      openLightbox(s.img, s.alt || '', (s.title ? s.title + ' — ' : '') + (s.text || ''));
+    }));
+
     // 옵션 채우기 (텍스트형 선택지)
     $$('[data-fill]', screen).forEach((b) => b.addEventListener('click', () => {
       const inp = $('#ansInput'); if (!inp) return;
@@ -1178,6 +1427,126 @@
       SFX.dialTick();
     }));
 
+    // 영문 알파벳 다이얼 자물쇠 (a1q7)
+    $$('[data-ainc]', screen).forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.ainc), d = Number(b.dataset.d);
+      ui.alpha[i] = (ui.alpha[i] + d + 26) % 26;
+      const w = b.closest('.wheel'); if (w) $('.digit', w).textContent = String.fromCharCode(65 + ui.alpha[i]);
+      SFX.dialTick();
+    }));
+    $$('[data-adigit]', screen).forEach((d) => d.addEventListener('click', () => {
+      const i = Number(d.dataset.adigit);
+      ui.alpha[i] = (ui.alpha[i] + 1) % 26;
+      d.textContent = String.fromCharCode(65 + ui.alpha[i]);
+      SFX.dialTick();
+    }));
+
+    // 원형 금고 회전 다이얼 (a2q1)
+    $$('[data-safe-dir]', screen).forEach((b) => b.addEventListener('click', () => onSafeTurn(b.dataset.safeDir)));
+    const safeReset = $('#btnSafeReset');
+    if (safeReset) safeReset.addEventListener('click', () => { ui.safe = { rot: 0, steps: [] }; SFX.click(); updateSafeDial(); });
+
+    // a3q1 어두운 안내도: 포인터 손전등으로 비추기 + 구역별 전등 스위치(잠시 점등)
+    const dmStage = $('#dmStage');
+    if (dmStage) {
+      const dmReveal = $('#dmReveal');
+      const setDm = (e) => {
+        const r = dmStage.getBoundingClientRect();
+        if (!r.width) return;
+        const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+        const y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+        dmStage.style.setProperty('--mx', x.toFixed(1) + 'px');
+        dmStage.style.setProperty('--my', y.toFixed(1) + 'px');
+        if (dmReveal) dmReveal.classList.add('on');
+      };
+      const hideDm = () => { if (dmReveal) dmReveal.classList.remove('on'); };
+      dmStage.addEventListener('pointerdown', (e) => {
+        setDm(e);
+        if (e.pointerType !== 'mouse') { try { dmStage.setPointerCapture(e.pointerId); } catch (err) {} }
+      });
+      dmStage.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse') { setDm(e); return; }
+        let captured = false;
+        try { captured = dmStage.hasPointerCapture(e.pointerId); } catch (err) {}
+        if (e.buttons || captured) setDm(e);
+      });
+      dmStage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideDm(); });
+      dmStage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hideDm(); });
+      dmStage.addEventListener('pointercancel', hideDm);
+    }
+    $$('[data-dm-zone]', screen).forEach((b) => b.addEventListener('click', () => {
+      const k = Number(b.dataset.dmZone);
+      const layer = $(`[data-dm-layer="${k}"]`, screen);
+      if (!layer) return;
+      SFX.switchOn();
+      layer.classList.add('on');
+      b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+      if (b._t) clearTimeout(b._t);
+      b._t = setTimeout(() => { layer.classList.remove('on'); b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }, 2600);
+    }));
+
+    // 2칸 입력형(pair: 금액 + 공항 이름) — 입력하면 틀린 칸 표시를 지우고 Enter로 제출
+    $$('[data-pairinput]', screen).forEach((el) => {
+      el.addEventListener('input', () => { const f = el.closest('.subq'); if (f) f.classList.remove('is-wrong'); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitAnswer(q, act); } });
+    });
+    // a2q6 1단계: 수요·공급 그래프 (위임 — refreshAnswerArea 후에도 유지)
+    if (q.graphQuiz) {
+      const areaG = $('#answerArea');
+      if (areaG) areaG.addEventListener('click', (e) => {
+        const gb = e.target.closest('[data-gq]');
+        if (gb) {
+          const g = graphState(q); if (g.solved) return;
+          const w = gb.dataset.gq, v = Number(gb.dataset.gqv);
+          if (w === 'D') g.d = v; else g.s = v;
+          save(); SFX.click(); refreshAnswerArea(q); return;
+        }
+        if (e.target.closest('#btnGraphCheck')) { graphCheck(q); return; }
+      });
+    }
+    // a2q3 등 텍스트형 문항의 조각 퍼즐(위임 — refreshAnswerArea 후에도 유지)
+    if (q.jigsaw && q.inputType !== 'wordcards') {
+      const areaJ = $('#answerArea');
+      if (areaJ) areaJ.addEventListener('click', (e) => {
+        if (ui.solved) return;
+        if (e.target.closest('#btnSubmit')) { submitAnswer(q, act); return; }
+        const jt = e.target.closest('[data-jpos]');
+        if (jt) { onJigsawTile(q, Number(jt.dataset.jpos)); return; }
+        if (e.target.closest('#btnJigsawShuffle')) { resetJigsaw(q); return; }
+      });
+    }
+    // a2q6 2단계: GDP 제목 매칭 (위임)
+    if (q.gdpMatch) {
+      const areaD = $('#answerArea');
+      if (areaD) areaD.addEventListener('click', (e) => {
+        if (ui.solved) return;
+        if (e.target.closest('#btnSubmit')) { submitAnswer(q, act); return; }
+        const chip = e.target.closest('[data-gdp-chip]');
+        if (chip) {
+          const p = Number(chip.dataset.gdpChip);
+          if ((ui.gdp || []).includes(p)) return;
+          ui.gdpPick = (ui.gdpPick === p) ? null : p;
+          SFX.click(); refreshAnswerArea(q); return;
+        }
+        const slot = e.target.closest('[data-gdp-slot]');
+        if (slot) {
+          const i = Number(slot.dataset.gdpSlot);
+          if (!ui.gdp) ui.gdp = Array(q.gdpMatch.desc.length).fill(null);
+          if (ui.gdpPick != null) { ui.gdp[i] = ui.gdpPick; ui.gdpPick = null; SFX.click(); refreshAnswerArea(q); return; }
+          if (ui.gdp[i] != null) { ui.gdp[i] = null; SFX.click(); refreshAnswerArea(q); return; }
+          return;
+        }
+        if (e.target.closest('#btnGdpReset')) { ui.gdp = Array(q.gdpMatch.desc.length).fill(null); ui.gdpPick = null; SFX.click(); refreshAnswerArea(q); return; }
+      });
+    }
+    // 완성 사진 확대 보기 (a2q3 4×4 복원 후)
+    $$('[data-jigsaw-zoom]', screen).forEach((b) => b.addEventListener('click', () => {
+      if (!q.jigsaw) return; SFX.click();
+      openLightbox(q.jigsaw.img, q.jigsaw.alt || '', (q.jigsaw.title || '복원 완성 사진') + ' — 복원 완료!');
+    }));
+    const pair0 = $('[data-pairinput="0"]', screen);
+    if (pair0) setTimeout(() => { try { if (window.innerWidth > 720) pair0.focus({ preventScroll: true }); } catch (e) {} }, 60);
+
     // 인터랙티브 위젯 (타일·키패드·암호보드·급식표·낱말카드·미로)
     if (WIDGET_TYPES.includes(q.inputType)) bindWidgetEvents(q, act);
 
@@ -1195,7 +1564,7 @@
     if (next) next.addEventListener('click', () => {
       SFX.unlock();
       if (state.q + 1 < act.questions.length) { state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; go('question'); }
-      else { go('actClear'); }
+      else { go(state.act <= 1 ? 'sealBreak' : 'actClear'); }
     });
   }
 
@@ -1206,6 +1575,15 @@
 
 
   /* ---------- 정답 판정 ---------- */
+  // 2칸 입력(pair): 금액은 숫자만 남기고(쉼표·공백·‘원’ 제거), 공항 이름은 한글·영문만 남긴다.
+  function pairValues(q) {
+    return (q.parts || []).map((p, i) => {
+      const el = $(`[data-pairinput="${i}"]`, screen);
+      const raw = el ? el.value.trim() : '';
+      return p.numeric ? raw.replace(/[^0-9]/g, '') : normalize(raw);
+    });
+  }
+
   function submitAnswer(q, act) {
     if (ui.solved) return;
     let value = '';
@@ -1213,10 +1591,15 @@
       const inp = $('#ansInput'); value = inp ? inp.value.trim() : '';
       if (!value) { toast('정답을 입력해 주세요.'); if (inp) inp.focus(); return; }
     } else if (q.inputType === 'codebuild') {
-      const need = q.parts.map((p, i) => (p.kind === 'input' ? (ui.compose[i] || '').trim() : ui.compose[i]));
-      const missing = need.some((v) => v === null || v === '' || v === undefined);
-      if (missing) { toast('모든 칸을 채워 주세요.'); return; }
-      value = composeString(q);
+      if (q.gdpMatch) {
+        if (!ui.gdp || ui.gdp.some((v) => v == null)) { toast('5칸의 제목을 모두 채워 주세요.'); return; }
+        value = ui.gdp.map((p) => String(p + 1)).join('');
+      } else {
+        const need = q.parts.map((p, i) => (p.kind === 'input' ? (ui.compose[i] || '').trim() : ui.compose[i]));
+        const missing = need.some((v) => v === null || v === '' || v === undefined);
+        if (missing) { toast('모든 칸을 채워 주세요.'); return; }
+        value = composeString(q);
+      }
     } else if (q.inputType === 'dial') {
       value = ui.dial.join('');
       if (SHA256(value) !== DATA.teacher.hash) {
@@ -1225,6 +1608,35 @@
         });
         if (missingOpt) { toast(q.parts.length >= 4 ? '4문항의 정답 번호를 모두 선택해 주세요.' : '문항의 답을 모두 선택해 주세요.'); return; }
       }
+    } else if (q.inputType === 'letterdial') {
+      value = (ui.alpha || []).map((n) => String.fromCharCode(65 + n)).join('');
+    } else if (q.inputType === 'oxtext') {
+      const inp = $('#ansInput'); const txt = inp ? inp.value.trim() : '';
+      if (!txt) { toast('핵심 용어를 입력해 주세요.'); if (inp) inp.focus(); return; }
+      const missingOpt = (q.parts || []).some((_, i) => $$(`[data-part="${i}"].opt.sel`, screen).length === 0);
+      if (missingOpt) { toast('O/X 문항을 모두 선택해 주세요.'); return; }
+      value = txt;
+    } else if (q.inputType === 'multi') {
+      const missing = q.parts.some((_, i) => ui.compose[i] == null);
+      if (missing) { toast('4문항의 답을 모두 선택해 주세요.'); return; }
+      value = q.parts.map((_, i) => String(ui.compose[i] + 1)).join('');
+    } else if (q.inputType === 'safeDial') {
+      if (!ui.safe || !ui.safe.steps.length) { toast('금고 다이얼을 먼저 돌려 주세요.'); return; }
+      const missSel = q.parts.some((_, i) => ui.compose[i] == null);
+      if (missSel) { toast('4문항의 정답 번호를 모두 선택해 주세요.'); return; }
+      value = q.parts.map((_, i) => String(ui.compose[i] + 1)).join('') + '|' + safeRecordString();
+    } else if (q.inputType === 'pair') {
+      const raws = (q.parts || []).map((_, i) => { const el = $(`[data-pairinput="${i}"]`, screen); return el ? el.value.trim() : ''; });
+      const emptyIdx = raws.findIndex((v) => !v);
+      if (emptyIdx >= 0) {
+        toast('결제 금액과 공항 이름을 모두 입력해 주세요.');
+        const el = $(`[data-pairinput="${emptyIdx}"]`, screen); if (el) el.focus();
+        return;
+      }
+      const vals = pairValues(q);
+      if (!vals[0]) { toast('결제 금액은 숫자로 입력해 주세요. (예: 12000)'); const el = $('[data-pairinput="0"]', screen); if (el) el.focus(); return; }
+      if (!vals[1]) { toast('공항 이름을 한글이나 영문으로 입력해 주세요.'); const el = $('[data-pairinput="1"]', screen); if (el) el.focus(); return; }
+      value = vals.join('|');
     } else if (WIDGET_TYPES.includes(q.inputType)) {
       const res = widgetValue(q);
       if (res.error) { toast(res.error); return; }
@@ -1269,18 +1681,55 @@
       save();
       const prev = ui.lastWrong[q.id];
       let msg;
-      if (q.inputType === 'dial' && Array.isArray(q.partHashes)) {
-        // 선택(개념)이 틀렸는지 다이얼 숫자가 틀렸는지 구분해 피드백
+      if (q.inputType === 'pair' && Array.isArray(q.partHashes)) {
+        // 2칸 입력: 금액이 틀렸는지 공항 이름이 틀렸는지 구분해 안내 (정답 값은 노출하지 않는다)
+        const vals = pairValues(q);
+        const wrongParts = q.partHashes.map((hs, i) => !(Array.isArray(hs) ? hs : [hs]).includes(hashAnswer(vals[i])));
+        (q.parts || []).forEach((_, i) => { const f = $(`[data-pair="${i}"]`, screen); if (f) f.classList.toggle('is-wrong', !!wrongParts[i]); });
+        if (wrongParts[0] && wrongParts[1]) msg = '결제 금액과 공항 이름이 모두 틀렸다. ①·②를 다시 구해 (① × ②) × 100원을 계산하고, 가격표에서 같은 금액을 찾아라.';
+        else if (wrongParts[0]) msg = '공항 이름은 맞다! 틀린 곳은 ‘결제 금액’뿐이다 — ①과 ②를 다시 구해 (① × ②) × 100원을 정확히 계산하라.';
+        else msg = '결제 금액은 맞다! 틀린 곳은 ‘공항 이름’뿐이다 — 가격표에서 그 금액과 같은 줄에 있는 공항을 다시 찾아라.';
+      } else if (q.inputType === 'oxtext' && Array.isArray(q.partHashes)) {
         const wrongLabels = [];
         q.parts.forEach((p, i) => {
           const sel = ui.compose[i];
-          const okPart = sel != null && hashAnswer(String(sel + 1)) === q.partHashes[i];
+          const hs = Array.isArray(q.partHashes[i]) ? q.partHashes[i] : [q.partHashes[i]];
+          const okPart = sel != null && hs.includes(hashAnswer(String(sel + 1)));
+          const sq = $(`[data-part="${i}"].subq`, screen);
+          if (sq) sq.classList.toggle('is-wrong', !okPart);
+          if (!okPart) wrongLabels.push(p.label || ((i + 1) + '번'));
+        });
+        const inpE = $('#ansInput');
+        const termOk = !!inpE && q.hashes.includes(hashAnswer(inpE.value.trim()));
+        if (wrongLabels.length && !termOk) msg = 'O/X 판별(' + wrongLabels.join(' · ') + ')과 핵심 용어가 모두 맞지 않는다. 붉게 표시된 문항을 다시 고르고, 용어도 다시 생각해 보라.';
+        else if (wrongLabels.length) msg = '핵심 용어는 맞다! 틀린 곳은 ‘O/X 판별’뿐이다 — 붉게 표시된 ' + wrongLabels.join(' · ') + ' 문항을 다시 골라라.';
+        else msg = 'O/X 판별은 모두 맞다! 틀린 곳은 ‘핵심 용어’뿐이다 — 자료에서 노년층 비율이 높아지고 생산가능인구가 줄어드는 현상을 가리키는 말을 다시 떠올려라.';
+      } else if (q.inputType === 'codebuild' && q.gdpMatch && Array.isArray(q.partHashes)) {
+        // GDP 제목 매칭: 틀린 칸 번호만 표시(정답 제목은 직접 말하지 않는다)
+        const wrongCards = [];
+        ui.gdp.forEach((p, i) => {
+          const hs = Array.isArray(q.partHashes[i]) ? q.partHashes[i] : [q.partHashes[i]];
+          const okc = hs.includes(hashAnswer(String(p + 1)));
+          const card = $(`[data-gdp-card="${i}"]`, screen);
+          if (card) card.classList.toggle('is-wrong', !okc);
+          if (!okc) wrongCards.push((i + 1) + '번');
+        });
+        msg = '제목이 맞지 않는 칸: ' + wrongCards.join(' · ') + ' — 붉게 표시된 칸의 설명을 다시 읽고 알맞은 제목을 골라라.';
+      } else if ((q.inputType === 'dial' || q.inputType === 'safeDial' || q.inputType === 'multi') && Array.isArray(q.partHashes)) {
+        // 선택(개념)이 틀렸는지 다이얼 숫자/회전 순서가 틀렸는지 구분해 피드백
+        const wrongLabels = [];
+        q.parts.forEach((p, i) => {
+          const sel = ui.compose[i];
+          const hs = Array.isArray(q.partHashes[i]) ? q.partHashes[i] : [q.partHashes[i]];
+          const okPart = sel != null && hs.includes(hashAnswer(String(sel + 1)));
           const sq = $(`[data-part="${i}"].subq`, screen);
           if (sq) sq.classList.toggle('is-wrong', !okPart);
           if (!okPart) wrongLabels.push(p.label || (i + 1) + '번');
         });
         if (wrongLabels.length) {
           msg = '보기 선택이 틀렸다! 붉게 표시된 ' + wrongLabels.join(' · ') + ' 문항의 보기를 다시 골라라.';
+        } else if (q.inputType === 'safeDial') {
+          msg = '보기 선택은 모두 맞다! 틀린 곳은 ‘금고 회전 순서’뿐이다 — ①← ②→ ③← ④→ 방향과 각 칸 수를 다시 확인해 돌려 보라.';
         } else {
           msg = '보기 선택은 모두 맞다! 틀린 곳은 ‘다이얼 숫자’뿐이다 — 다이얼을 다시 맞춰 보라.';
         }
@@ -1568,24 +2017,114 @@
     el.innerHTML = ui.pad ? esc(ui.pad) : '<span class="pad-ph">번호를 눌러라</span>';
   }
 
-  /* ----- 색글자 암호 보드 (a1q7) — 붉은 타일은 색 외에 ◆ 표시·밑줄·이중 테두리로도 구분 ----- */
-  function cipherHTML(q) {
-    const len = q.codeLen || 4;
-    const reds = q.red || [];
-    const tiles = q.board.map((ch, i) => {
-      const red = reds.includes(i), used = ui.cipher.includes(i);
-      return `<button type="button" class="cipher-tile${red ? ' red' : ''}${used ? ' used' : ''}" data-cipher="${i}" aria-label="${esc(ch)}, ${i + 1}번째 글자${red ? ', 붉은 글자(◆ 표시·밑줄)' : ''}${used ? ', 선택됨' : ''}" aria-pressed="${used ? 'true' : 'false'}">${red ? '<span class="cipher-mark" aria-hidden="true">◆</span>' : ''}<span class="ch">${esc(ch)}</span><span class="idx">${i + 1}</span></button>`;
+  /* ----- 수요·공급 곡선 이동 그래프 (a2q6 1단계) ----- */
+  function graphState(q) {
+    if (!state.graph || typeof state.graph !== 'object') state.graph = {};
+    let g = state.graph[q.id];
+    if (!g || typeof g.d !== 'number' || typeof g.s !== 'number') { g = { d: 0, s: 0, solved: false }; state.graph[q.id] = g; }
+    return g;
+  }
+  function graphSolved(q) { const g = graphState(q); return !!(g.solved || teacherUnlocked); }
+  function graphEquil(d, s) { return { q: 5 + 0.5 * (s - d), p: 5 - 0.4 * s + 1.2 * d }; }
+  function graphQuizHTML(q) {
+    const g = graphState(q);
+    const X = (Q) => (46 + Q * 30).toFixed(1);
+    const Y = (P) => (212 - P * 18.8).toFixed(1);
+    const poly = (fn) => { const pts = []; for (let Q = 0; Q <= 10.001; Q += 0.1) { const P = fn(Q); if (P >= -0.001 && P <= 10.001) pts.push(X(Q) + ',' + Y(Math.max(0, Math.min(10, P)))); } return pts.join(' '); };
+    const dFn = (Q) => 9 - 0.8 * (Q - g.d);
+    const sFn = (Q) => 1 + 0.8 * (Q - g.s);
+    const eq = graphEquil(g.d, g.s);
+    const base = graphEquil(0, 0);
+    const dP = eq.p - base.p, dQ = eq.q - base.q;
+    const arrow = (v) => (v > 0.05 ? '▲' : (v < -0.05 ? '▼' : '–'));
+    const cls = (v) => (v > 0.05 ? 'up' : (v < -0.05 ? 'down' : 'flat'));
+    const shiftLabel = (v) => (v < 0 ? '← 왼쪽 · 감소' : (v > 0 ? '증가 · 오른쪽 →' : '원래'));
+    const optBtns = (which) => [[-2, '← 왼쪽(감소)'], [0, '원래'], [2, '→ 오른쪽(증가)']].map(([v, lab]) =>
+      `<button type="button" class="gq-btn${(which === 'D' ? g.d : g.s) === v ? ' on' : ''}" data-gq="${which}" data-gqv="${v}" aria-pressed="${(which === 'D' ? g.d : g.s) === v}">${lab}</button>`).join('');
+    const sx = X(eq.q), sy = Y(eq.p);
+    return `<div class="gq-wrap" id="graphQuiz">
+      <div class="gq-head"><span class="kicker">1단계 · 수요·공급 곡선 이동</span><span class="muted small">곡선을 움직이면 교차점(가격·거래량)이 실시간으로 움직인다</span></div>
+      <p class="gq-scenario" id="gqScenario">${esc(q.graphQuiz.scenario || '')}</p>
+      <div class="gq-svg-holder">
+        <svg class="gq-svg" id="gqSvg" viewBox="0 0 360 236" role="img" aria-label="수요·공급 곡선 그래프 — 균형 가격 ${eq.p.toFixed(1)}, 균형 거래량 ${eq.q.toFixed(1)}">
+          <defs><clipPath id="gqClip"><rect x="44" y="14" width="308" height="204"/></clipPath></defs>
+          <rect x="44" y="14" width="308" height="204" fill="#0a0f18" stroke="#1c2638"/>
+          <line x1="46" y1="212" x2="350" y2="212" stroke="#5a6884" stroke-width="1.6"/>
+          <line x1="46" y1="212" x2="46" y2="16" stroke="#5a6884" stroke-width="1.6"/>
+          <polygon points="350,212 344,209 344,215" fill="#5a6884"/><polygon points="46,16 43,22 49,22" fill="#5a6884"/>
+          <text x="352" y="229" class="gq-axis" text-anchor="end">거래량 Q</text>
+          <text x="50" y="24" class="gq-axis" text-anchor="start">가격 P</text>
+          <g clip-path="url(#gqClip)">
+            <polyline id="gqD" class="gq-line d" points="${poly(dFn)}"/>
+            <polyline id="gqS" class="gq-line s" points="${poly(sFn)}"/>
+            <line x1="${X(base.q)}" y1="${Y(base.p)}" x2="${sx}" y2="${sy}" class="gq-move"/>
+          </g>
+          <circle cx="${X(base.q)}" cy="${Y(base.p)}" r="3.2" class="gq-base"/>
+          <line x1="46" y1="${sy}" x2="${sx}" y2="${sy}" class="gq-dash"/>
+          <line x1="${sx}" y1="${sy}" x2="${sx}" y2="212" class="gq-dash"/>
+          <circle id="gqDot" cx="${sx}" cy="${sy}" r="5.4" class="gq-dot"/>
+          <text id="gqPLab" x="50" y="${(Number(sy) - 6).toFixed(1)}" class="gq-lab p">P ${eq.p.toFixed(1)}</text>
+          <text id="gqQLab" x="${sx}" y="207" class="gq-lab q" text-anchor="middle">Q ${eq.q.toFixed(1)}</text>
+          <text x="330" y="30" class="gq-tag d" text-anchor="end">D 수요</text>
+          <text x="52" y="196" class="gq-tag s" text-anchor="start">S 공급</text>
+        </svg>
+      </div>
+      <div class="gq-readout">
+        <span class="gq-chip ${cls(dP)}" id="gqPrice">균형 가격 ${base.p.toFixed(1)} → <b>${eq.p.toFixed(1)}</b> ${arrow(dP)}</span>
+        <span class="gq-chip ${cls(dQ)}" id="gqQty">균형 거래량 ${base.q.toFixed(1)} → <b>${eq.q.toFixed(1)}</b> ${arrow(dQ)}</span>
+      </div>
+      <div class="gq-ctl"><span class="gq-name d">수요 곡선 D <b id="gqDState">${shiftLabel(g.d)}</b></span><div class="gq-btns" role="group" aria-label="수요 곡선 이동">${optBtns('D')}</div></div>
+      <div class="gq-ctl"><span class="gq-name s">공급 곡선 S <b id="gqSState">${shiftLabel(g.s)}</b></span><div class="gq-btns" role="group" aria-label="공급 곡선 이동">${optBtns('S')}</div></div>
+      <div class="row"><button type="button" class="btn btn-primary" id="btnGraphCheck">확인 — 이동 방향 맞히기</button></div>
+      <p class="muted small">수요 곡선과 공급 곡선을 각각 ← 왼쪽(감소) · 원래 · → 오른쪽(증가) 중 하나로 옮긴 뒤 [확인]을 누르면 잠겨 있던 단서와 실제 문제가 열린다.</p>
+    </div>`;
+  }
+  function graphCheck(q) {
+    const g = graphState(q); if (g.solved) return;
+    const G = q.graphQuiz;
+    const okD = hashAnswer('D' + g.d) === G.hashD;
+    const okS = hashAnswer('S' + g.s) === G.hashS;
+    const okAll = hashAnswer('D' + g.d + 'S' + g.s) === G.hash;
+    if (okAll && okD && okS) {
+      g.solved = true; save();
+      SFX.correct();
+      render();
+      toast('✅ 그래프 이동 성공! 잠겨 있던 단서와 실제 문제가 열렸다.');
+      return;
+    }
+    SFX.wrong();
+    let msg;
+    if (!okD && !okS) msg = '수요 곡선(D)과 공급 곡선(S)의 이동이 모두 맞지 않는다. 생산 비용이 변했을 때 어느 곡선이 먼저 움직이는지, 그 방향은 어느 쪽인지 다시 따져 보라.';
+    else if (!okD) msg = '공급 곡선(S) 쪽은 맞다! 틀린 곳은 ‘수요 곡선(D)’뿐이다 — 소비자의 수요에 영향을 주는 요인(소득·취향·인구 등)이 바뀌었는지 확인하라.';
+    else msg = '수요 곡선(D) 쪽은 맞다! 틀린 곳은 ‘공급 곡선(S)’뿐이다 — 생산 비용이 오르면 공급자는 같은 가격에 더 팔려 할지 덜 팔려 할지 다시 생각하라.';
+    showFeedback('bad', msg);
+  }
+
+  /* ----- 국내 총생산(GDP) 의미 매칭 (a2q6 2단계) ----- */
+  function gdpHTML(q) {
+    const G = q.gdpMatch;
+    const cur = ui.gdp || (ui.gdp = Array(G.desc.length).fill(null));
+    const used = cur.filter((v) => v != null);
+    const cards = G.desc.map((d, i) => {
+      const p = cur[i];
+      const t = p == null ? '' : G.titles[G.order[p]];
+      return `<div class="gdp-card" data-gdp-card="${i}">
+        <button type="button" class="gdp-slot${t ? ' filled' : ''}" data-gdp-slot="${i}" aria-label="${i + 1}번 설명의 제목 칸 — ${t ? esc(t) : '비어 있음'}">
+          <span class="gdp-num" aria-hidden="true">${i + 1}</span><b class="gdp-title">${t ? esc(t) : '제목을 꽂으세요'}</b>
+        </button>
+        <p class="gdp-desc">${esc(d)}</p>
+      </div>`;
     }).join('');
-    const slots = Array.from({ length: len }, (_, k) => {
-      const bi = ui.cipher[k];
-      return `<span class="cipher-slot${bi != null ? ' on' : ''}">${bi != null ? `<b>${esc(q.board[bi])}</b><small>${bi + 1}</small>` : '?'}</span>`;
+    const chips = G.order.map((tid, p) => {
+      const isUsed = used.includes(p), isPick = ui.gdpPick === p;
+      return `<button type="button" class="gdp-chip${isUsed ? ' used' : ''}${isPick ? ' picked' : ''}" data-gdp-chip="${p}" aria-pressed="${isPick}">${esc(G.titles[tid])}</button>`;
     }).join('');
-    return `<div class="cipher-wrap" id="cipherWrap">
-      <div class="cipher-board" role="group" aria-label="색글자 암호 보드">${tiles}</div>
-      <p class="cipher-legend"><span class="cipher-legend-mark" aria-hidden="true">◆</span> 표시와 밑줄·이중 테두리가 있는 타일 = 신문 제호에서 붉게 인쇄되고 밑줄이 그어진 글자</p>
-      <div class="compose" id="cipherCode"><span class="muted small" style="margin-right:4px">조합 코드</span>${slots}</div>
-      <div class="row"><button type="button" class="btn btn-sm" id="btnCipherUndo">⌫ 되돌리기</button><button type="button" class="btn btn-sm" id="btnCipherReset">초기화 ↻</button><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
-      <p class="muted small">단서 신문의 제호에서 ‘색다른’ 글자를 찾아라. 타일을 누를 때마다 아래 조합 코드에 번호가 붙는다.</p>
+    return `<div class="gdp-wrap" id="gdpWrap">
+      <div class="gdp-head"><span class="kicker">국내 총생산(GDP)의 의미 — 제목 붙이기</span><span class="muted small">제목 칩을 탭한 뒤 빈 칸을 탭해 꽂기 · 채운 칸을 탭하면 뺍니다</span></div>
+      <div class="gdp-cards">${cards}</div>
+      <div class="gdp-tray" id="gdpTray" role="group" aria-label="제목 칩">${chips}</div>
+      <div class="row"><button type="button" class="btn btn-sm" id="btnGdpReset">처음부터 ↺</button><button type="button" class="btn btn-primary" id="btnSubmit">확인 — 제목 확인</button></div>
+      <p class="muted small">제목 칩을 골라 다섯 설명 카드의 빈 칸에 하나씩 꽂아라. 다 채우면 [확인]을 누른다. 틀리면 맞지 않는 칸의 번호만 알려 준다.</p>
     </div>`;
   }
 
@@ -1635,6 +2174,111 @@
   }
 
   /* ----- 낱말 카드 조립 (a1q8) ----- */
+  /* ----- 1단계: 조각난 엽서 복원 (3×3 탭 교환 퍼즐, a1q8) ----- */
+  function jigsawState(q) {
+    const jg = q.jigsaw; if (!jg) return null;
+    const n = (jg.cols || 3) * (jg.rows || 3);
+    if (!state.jigsaw || typeof state.jigsaw !== 'object') state.jigsaw = {};
+    let js = state.jigsaw[q.id];
+    if (!js || !Array.isArray(js.order) || js.order.length !== n) {
+      const base = Array.from({ length: n }, (_, i) => i);
+      const ord = Array.isArray(jg.scramble) && jg.scramble.length === n ? jg.scramble.slice() : base;
+      js = { order: ord, solved: false };
+      state.jigsaw[q.id] = js;
+    }
+    return js;
+  }
+  function jigsawIsSolved(q) {
+    const js = jigsawState(q); if (!js) return true;
+    return !!(js.solved || js.order.every((v, i) => v === i));
+  }
+  function jigsawTilesHTML(q) {
+    const jg = q.jigsaw, js = jigsawState(q), cols = jg.cols || 3, rows = jg.rows || 3;
+    const solved = jigsawIsSolved(q);
+    return js.order.map((piece, pos) => {
+      const c = piece % cols, r = Math.floor(piece / cols);
+      const picked = ui.jigsawPicked === pos;
+      const px = cols > 1 ? (c / (cols - 1)) * 100 : 0;
+      const py = rows > 1 ? (r / (rows - 1)) * 100 : 0;
+      return `<button type="button" class="jigsaw-tile${picked ? ' picked' : ''}${solved ? ' done' : ''}" data-jpos="${pos}" data-piece="${piece}" style="background-image:url('${esc(jg.img)}');background-position:${px}% ${py}%" aria-label="엽서 조각 ${pos + 1}번 자리${picked ? ' — 선택됨' : ''}${solved ? ' — 복원됨' : ''}" aria-pressed="${picked ? 'true' : 'false'}"${solved ? ' tabindex="-1"' : ''}></button>`;
+    }).join('');
+  }
+  function jigsawHTML(q) {
+    const jg = q.jigsaw; if (!jg) return '';
+    const js = jigsawState(q), cols = jg.cols || 3, rows = jg.rows || 3;
+    const solved = jigsawIsSolved(q);
+    const placedOk = js.order.filter((v, i) => v === i).length;
+    const isPostcard = q.inputType === 'wordcards';
+    return `<div class="jigsaw-wrap" id="jigsawWrap">
+      <div class="jigsaw-head"><span class="kicker">1단계 · 조각난 ${isPostcard ? '엽서' : '사진'} 복원</span><span class="muted small">두 조각을 차례로 탭하면 자리가 바뀝니다 · ${cols}×${rows} (${cols * rows}조각)</span></div>
+      <div class="jigsaw-grid${solved ? ' solved' : ''}" id="jigsawGrid" style="--jc:${cols};--jr:${rows};--ja:${Number(jg.aspect) || (cols === 4 ? 0.571 : 1.5)}" role="group" aria-label="조각 그림 퍼즐 ${rows}행 ${cols}열">${jigsawTilesHTML(q)}</div>
+      ${solved
+        ? (isPostcard ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료!</b> 아래 26장 낱말 카드에서 단서를 완성하라.</div>' : '')
+        : `<div class="jigsaw-foot"><span class="muted small" id="jigsawStatus">맞춘 조각 ${placedOk} / ${cols * rows} — 전부 복원하면 ${isPostcard ? '낱말 카드' : '선명한 사진과 정답 입력란'}이 열립니다.</span><button type="button" class="btn btn-sm" id="btnJigsawShuffle">조각 다시 섞기 ↻</button></div>`}
+    </div>`;
+  }
+  // 완성된 원본 사진 + 확대 보기 (a2q3 등 텍스트형 문항)
+  function jigsawDoneHTML(q) {
+    const jg = q.jigsaw; if (!jg) return '';
+    return `<div class="jigsaw-done-wrap" id="jigsawDoneWrap">
+      <figure class="clue jigsaw-photo" style="margin:0">
+        <button class="zoom" type="button" data-jigsaw-zoom="1" aria-label="완성 사진 크게 보기: ${esc(jg.alt || '')}">
+          <img src="${esc(jg.img)}" alt="${esc(jg.alt || '')}" decoding="async">
+        </button>
+        <figcaption class="clue-cap"><span>${esc(jg.title || '복원 완성 사진')} — 복원 완료!</span><span class="zoom-pill">탭해서 확대</span></figcaption>
+      </figure>
+    </div>`;
+  }
+  function rerenderJigsaw(q, swapped) {
+    const grid = $('#jigsawGrid'); if (!grid) return;
+    const before = {};
+    $$('.jigsaw-tile', grid).forEach((el) => { before[el.dataset.piece] = el.getBoundingClientRect(); });
+    grid.innerHTML = jigsawTilesHTML(q);
+    $$('.jigsaw-tile', grid).forEach((el) => {
+      const b = before[el.dataset.piece]; if (!b) return;
+      const a = el.getBoundingClientRect();
+      const dx = b.left - a.left, dy = b.top - a.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        el.style.transition = 'none'; el.style.transform = `translate(${dx}px, ${dy}px)`; void el.offsetWidth;
+        el.style.transition = ''; el.style.transform = '';
+        if (swapped && swapped.includes(Number(el.dataset.jpos))) el.classList.add('is-swapped');
+      }
+    });
+    const st = $('#jigsawStatus'); if (st) st.textContent = `맞춘 조각 ${jigsawState(q).order.filter((v, i) => v === i).length} / ${jigsawState(q).order.length} — 엽서를 모두 복원하면 낱말 카드가 열립니다.`;
+    window.setTimeout(() => { $$('.jigsaw-tile.is-swapped', grid).forEach((x) => x.classList.remove('is-swapped')); }, 520);
+  }
+  function onJigsawTile(q, pos) {
+    const js = jigsawState(q); if (!js || jigsawIsSolved(q)) return;
+    if (ui.jigsawPicked == null) { ui.jigsawPicked = pos; SFX.pick(); rerenderJigsaw(q); return; }
+    if (ui.jigsawPicked === pos) { ui.jigsawPicked = null; SFX.click(); rerenderJigsaw(q); return; }
+    const a = ui.jigsawPicked, b = pos;
+    const t = js.order[a]; js.order[a] = js.order[b]; js.order[b] = t;
+    ui.jigsawPicked = null;
+    SFX.tile();
+    if (js.order.every((v, i) => v === i)) {
+      js.solved = true; save();
+      SFX.correct();
+      if (q.inputType === 'wordcards') {
+        refreshAnswerArea(q);
+        toast('✅ 엽서 복원 완료! 이제 26장 낱말 카드에서 단서를 완성하라.');
+      } else {
+        // 텍스트형(a2q3): render()로 화면을 다시 그려 새로 열린 정답 입력란·제출 버튼에 이벤트를 다시 묶는다
+        render();
+        toast('✅ 사진 복원 완료! 선명한 원본과 정답 입력란이 열렸다.');
+        window.setTimeout(() => { try { openLightbox(q.jigsaw.img, q.jigsaw.alt || '', (q.jigsaw.title || '복원 완성 사진') + ' — 복원 완료!'); } catch (e) {} }, 420);
+      }
+    } else {
+      save(); rerenderJigsaw(q, [a, b]);
+    }
+  }
+  function resetJigsaw(q) {
+    const js = jigsawState(q); if (!js) return;
+    const jg = q.jigsaw;
+    js.order = Array.isArray(jg.scramble) ? jg.scramble.slice() : js.order.map((_, i) => i);
+    js.solved = false; ui.jigsawPicked = null; save(); SFX.click(); refreshAnswerArea(q);
+  }
+
+  /* ----- 낱말 카드 조립 (a1q8) ----- */
   function wordcardsFresh(q) {
     return {
       placed: q.words.map((w) => Array(w.slots).fill(null)),
@@ -1658,6 +2302,12 @@
     return `<button type="button" class="word-slot${ci != null ? ' filled' : ''}${isPickedFrom ? ' held' : ''}" data-wslot="${ref}" aria-label="${ci != null ? '카드 ' + esc(q.cards[ci]) : '빈칸'}${extra ? ', ' + esc(extra) : ''}">${ci != null ? esc(q.cards[ci]) : ''}</button>`;
   }
   function wordcardsHTML(q) {
+    const jig = q.jigsaw ? jigsawHTML(q) : '';
+    if (q.jigsaw && !jigsawIsSolved(q)) {
+      return `<div class="wordcards-wrap" id="wordcardsWrap">${jig}
+        <div class="stage-locked" id="stageLocked"><span aria-hidden="true">🔒</span> 엽서를 먼저 복원하면 아래 26장 낱말 카드가 열립니다.</div>
+      </div>`;
+    }
     const w = ui.words || wordcardsFresh(q);
     const wordsHtml = q.words.map((word, wi) => `<div class="word-row">
         <div class="word-main"><span class="word-no">${esc(word.label)}</span><span class="word-blanks">${Array.from({ length: word.slots }, (_, si) => wordSlotHTML(q, w, 'w:' + wi + ':' + si, word.label + ' ' + (si + 1) + '번째 칸')).join('')}</span>${word.suffix ? `<span class="word-suffix">${esc(word.suffix)}</span>` : ''}</div>
@@ -1666,7 +2316,7 @@
     const codeHtml = `<div class="word-row code-row">
         <div class="word-main"><span class="word-no amber">암호</span><span class="word-blanks">${w.code.map((_, k) => wordSlotHTML(q, w, 'c:' + k, '암호 ' + (k + 1) + '번째 칸')).join('')}</span><span class="muted small">← 남은 카드로 완성</span></div>
       </div>`;
-    // 카드를 집어도 나머지 카드가 재배열되지 않도록 13장을 항상 제자리에 둔다.
+    // 카드를 집어도 나머지 카드가 재배열되지 않도록 26장을 항상 제자리에 둔다.
     // 이미 쓰인 카드는 자리를 지키되 흐리게(사용됨) 표시하고 누를 수 없게 한다.
     const tray = q.cards.map((ch, ci) => {
       const inTray = w.tray.includes(ci);
@@ -1677,6 +2327,8 @@
     }).join('');
     const handTxt = w.picked ? `<span class="word-hand">든 카드: <b>${esc(q.cards[w.picked.card])}</b> — 놓을 칸을 탭하라</span>` : `<span class="word-hand idle">카드를 고르면 여기에 표시된다</span>`;
     return `<div class="wordcards-wrap" id="wordcardsWrap">
+      ${jig}
+      ${q.jigsaw ? '<div class="stage-title" id="stage2Title"><span class="kicker">2단계 · 26장 낱말 카드</span></div>' : ''}
       <div class="word-list">${wordsHtml}${codeHtml}</div>
       <div class="word-tray" id="wordTray" aria-label="글자 카드 ${q.cards.length}장">${tray}</div>
       <div class="word-hand-wrap" id="wordHand" aria-live="polite">${handTxt}</div>
@@ -1734,20 +2386,42 @@
     toast('뺄 카드가 없다.');
   }
 
-  /* ----- 미술관 미로 게임 (a1q9) ----- */
+  /* ----- 미술관 미로 게임 (a1q9) — 손전등 시야 제한(반경 2) + 봉인 열쇠 2개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+  function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
   function mazeFresh(q) {
     const rows = q.maze.rows;
-    for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] === 'S') return { r, c, steps: 0, trail: [r + ',' + c] };
-    return { r: 1, c: 1, steps: 0, trail: [] };
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] === 'S') return { r, c, steps: 0, trail: [r + ',' + c], keys: [] };
+    return { r: 1, c: 1, steps: 0, trail: [], keys: [] };
   }
-  function mazeCanReach(q, r, c, blockR, blockC) {
-    const rows = q.maze.rows, R = rows.length, C = rows[0].length;
+  function mazeLoad(q) {
+    const fresh = mazeFresh(q);
+    if (!state.maze || typeof state.maze !== 'object') state.maze = {};
+    const s = state.maze[q.id];
+    if (!s || typeof s.r !== 'number' || !Array.isArray(s.trail) || !Array.isArray(s.keys)) return fresh;
+    const rows = q.maze.rows;
+    if (!rows[s.r] || rows[s.r][s.c] == null || rows[s.r][s.c] === '#') return fresh;
+    return { r: s.r, c: s.c, steps: s.steps || 0, trail: s.trail.slice(), keys: s.keys.slice() };
+  }
+  function mazeSave(q) {
+    if (!state.maze || typeof state.maze !== 'object') state.maze = {};
+    const m = ui.maze; if (!m) return;
+    state.maze[q.id] = { r: m.r, c: m.c, steps: m.steps, trail: m.trail.slice(), keys: m.keys.slice() };
+    save();
+  }
+  // 손전등(Fog of War): 현재 위치에서 체비셰프 반경 fog칸만 밝게, 지나간 칸은 어렴풋이(탐험 기억)
+  function mazeFogRadius(q) { return q.maze.fog == null ? 2 : q.maze.fog; }
+  function mazeLit(q, m, r, c) { const f = mazeFogRadius(q); return Math.max(Math.abs(r - m.r), Math.abs(c - m.c)) <= f; }
+  // 막다른 길 판단: 지금 칸에서 되돌아가지 않고 ‘아직 줍지 않은 열쇠’ 또는 ‘(열쇠를 다 모았다면) 출구’에 닿을 수 있는가
+  function mazeHasGoalAhead(q, m, r, c, blockR, blockC) {
+    const rows = q.maze.rows, R = rows.length, C = rows[0].length, total = mazeKeyTotal(q);
     const seen = new Set([blockR + ',' + blockC]);
     const queue = [[r, c]]; seen.add(r + ',' + c);
     while (queue.length) {
       const [cr, cc] = queue.shift();
-      if (rows[cr][cc] === 'G') return true;
+      const ch = rows[cr][cc];
+      if (ch === 'G' && m.keys.length >= total) return true;
+      if (ch === 'K' && !m.keys.includes(cr + ',' + cc)) return true;
       for (const k in MAZE_DIRS) {
         const nr = cr + MAZE_DIRS[k][0], nc = cc + MAZE_DIRS[k][1];
         if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
@@ -1761,19 +2435,31 @@
   }
   function mazeHTML(q) {
     const rows = q.maze.rows, R = rows.length, C = rows[0].length, m = ui.maze || mazeFresh(q);
+    const total = mazeKeyTotal(q), got = m.keys.length, open = got >= total;
     let cells = '';
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       const ch = rows[r][c];
-      if (ch === '#') { cells += `<div class="mz-cell wall" aria-hidden="true"></div>`; continue; }
-      const isStart = ch === 'S', isGoal = ch === 'G';
+      const key = r + ',' + c;
       const isPlayer = m.r === r && m.c === c;
-      const visited = m.trail.includes(r + ',' + c);
-      const cls = 'mz-cell path' + (isStart ? ' start' : '') + (isGoal ? ' goal' : '') + (isPlayer ? ' player' : '') + (visited && !isPlayer ? ' visited' : '');
-      cells += `<button type="button" class="${cls}" data-mcell="${r},${c}" aria-label="${isGoal ? '도착점 미술관' : isStart ? '출발점' : `길 ${r + 1}행 ${c + 1}열`}${isPlayer ? ' — 현재 위치' : ''}">${isPlayer ? '🕵' : (isGoal ? '🏛' : (isStart ? '🚪' : ''))}</button>`;
+      const visited = m.trail.includes(key);
+      const lit = mazeLit(q, m, r, c);
+      if (!lit && !visited) { cells += `<div class="mz-cell fog" aria-hidden="true"></div>`; continue; }
+      const dim = !lit && visited;
+      if (ch === '#') { cells += `<div class="mz-cell wall${dim ? ' dim' : ''}" aria-hidden="true"></div>`; continue; }
+      const isStart = ch === 'S', isGoal = ch === 'G', isKey = ch === 'K';
+      const keyGot = isKey && m.keys.includes(key);
+      const cls = 'mz-cell path' + (isStart ? ' start' : '') + (isGoal ? ' goal' + (open ? ' open' : ' locked') : '') + (isKey && !keyGot ? ' key' : '') + (isPlayer ? ' player' : '') + (visited && !isPlayer ? ' visited' : '') + (dim ? ' dim' : '');
+      const icon = isPlayer ? '🕵' : (isGoal ? (open ? '🏛' : '🔒') : (isKey && !keyGot ? '🔑' : (isStart ? '🚪' : '')));
+      const label = isGoal ? (open ? '도착점 미술관 — 열림' : '도착점 미술관 — 잠김(봉인 열쇠 필요)') : (isKey && !keyGot ? '봉인 열쇠' : (isStart ? '출발점' : `길 ${r + 1}행 ${c + 1}열`));
+      cells += `<button type="button" class="${cls}" data-mcell="${r},${c}" aria-label="${label}${isPlayer ? ' — 현재 위치' : ''}">${icon}</button>`;
     }
     return `<div class="maze-wrap" id="mazeWrap">
-      <div class="maze-hud"><span class="muted small">이동 <b style="color:var(--amber)">${m.steps}</b>칸</span><span class="small maze-rule">규칙: 한 번에 한 칸씩 · 2칸 이상 이동 금지 · 벽 통과 금지</span></div>
-      <div class="maze-grid" style="grid-template-columns:repeat(${C}, 1fr)" role="grid" aria-label="미술관 미로 ${R}×${C}">${cells}</div>
+      <div class="maze-hud">
+        <span class="muted small">이동 <b style="color:var(--amber)">${m.steps}</b>칸</span>
+        <span class="maze-keys${open ? ' open' : ''}" id="mazeKeys" aria-live="polite">🔑 봉인 열쇠 <b>${got}/${total}</b>${open ? ' · 출구가 열렸다!' : ''}</span>
+        <span class="small maze-rule">손전등 시야 ${mazeFogRadius(q)}칸 · 한 번에 한 칸씩 · 벽 통과 금지</span>
+      </div>
+      <div class="maze-grid maze-lg" style="grid-template-columns:repeat(${C}, 1fr)" role="grid" aria-label="미술관 미로 ${R}×${C} — 손전등 시야 제한">${cells}</div>
       <div class="maze-controls">
         <div class="dpad" role="group" aria-label="방향 버튼">
           <button type="button" class="dp up" data-mdir="up" aria-label="위로">▲</button>
@@ -1782,8 +2468,8 @@
           <button type="button" class="dp right" data-mdir="right" aria-label="오른쪽으로">▶</button>
         </div>
         <div class="maze-side">
-          <button type="button" class="btn btn-sm" id="btnMazeReset">출발점으로 ↻</button>
-          <p class="muted small">방향 버튼 · 키보드 화살표 · 이웃한 칸 탭으로 이동. 도착점(미술관 🏛)에 닿으면 자동으로 열린다.</p>
+          <button type="button" class="btn btn-sm" id="btnMazeReset">처음부터 ↻</button>
+          <p class="muted small">방향 버튼 · 키보드 화살표 · 이웃한 칸 탭으로 이동. 손전등이 비추는 주변 ${mazeFogRadius(q)}칸만 보이고, 지나간 길은 어렴풋이 남는다. 봉인 열쇠 ${total}개를 모두 모아야 도착점(미술관 🏛)이 열린다.</p>
         </div>
       </div>
     </div>`;
@@ -1802,9 +2488,25 @@
     const key = nr + ',' + nc;
     if (!m.trail.includes(key)) m.trail.push(key);
     SFX.step();
-    if (rows[nr][nc] === 'G') { refreshAnswerArea(q); submitAnswer(q, act); return; }
+    const ch = rows[nr][nc];
+    const total = mazeKeyTotal(q);
+    if (ch === 'K' && !m.keys.includes(key)) {
+      m.keys.push(key); mazeSave(q);
+      if (m.keys.length >= total) { SFX.unlock(); toast(`🔑 ${m.keys.length}/${total} · 출구가 열렸다!`); }
+      else { SFX.hint(); toast(`🔑 봉인 열쇠 ${m.keys.length}/${total} 획득!`); }
+      refreshAnswerArea(q); return;
+    }
+    if (ch === 'G') {
+      if (m.keys.length < total) {
+        mazeSave(q); refreshAnswerArea(q);
+        mazeWarn(`봉인 열쇠가 더 필요하다 (${m.keys.length}/${total})`);
+        return;
+      }
+      mazeSave(q); refreshAnswerArea(q); submitAnswer(q, act); return;
+    }
+    mazeSave(q);
     refreshAnswerArea(q);
-    if (!mazeCanReach(q, nr, nc, prevR, prevC)) {
+    if (!mazeHasGoalAhead(q, m, nr, nc, prevR, prevC)) {
       toast('막다른 길이다! 되돌아가라.');
       SFX.warn();
     }
@@ -1837,11 +2539,6 @@
       if (!ui.pad) return { error: '전화번호를 눌러 주세요.' };
       return { value: ui.pad };
     }
-    if (q.inputType === 'cipher') {
-      const len = q.codeLen || 4;
-      if (ui.cipher.length < len) return { error: `코드 ${len}자리를 모두 골라 주세요.` };
-      return { value: ui.cipher.map((i) => i + 1).join('').slice(0, len) };
-    }
     if (q.inputType === 'lunch') return { value: ui.lunch.digits.join('') };
     if (q.inputType === 'wordcards') {
       const w = ui.words;
@@ -1852,6 +2549,7 @@
     if (q.inputType === 'maze') {
       const m = ui.maze;
       if (!m || q.maze.rows[m.r][m.c] !== 'G') return { error: '아직 도착점에 닿지 않았다.' };
+      if (m.keys.length < mazeKeyTotal(q)) return { error: `봉인 열쇠가 더 필요하다 (${m.keys.length}/${mazeKeyTotal(q)})` };
       return { value: '탈출' };
     }
     return { value: '' };
@@ -1880,18 +2578,6 @@
         if (ui.pad.length >= 12) { toast('번호가 너무 길다. 지우기로 고쳐라.'); return; }
         ui.pad += key; SFX.dtmf(key); updatePadDisplay();
         k.classList.add('pressed'); setTimeout(() => k.classList.remove('pressed'), 120);
-        return;
-      }
-      if (q.inputType === 'cipher') {
-        const ct = e.target.closest('[data-cipher]');
-        if (ct) {
-          const bi = Number(ct.dataset.cipher), len = q.codeLen || 4;
-          if (ui.cipher.includes(bi)) return;
-          if (ui.cipher.length >= len) { toast('코드는 ' + len + '자리다. 되돌리기로 고쳐라.'); return; }
-          ui.cipher.push(bi); SFX.click(); refreshAnswerArea(q); return;
-        }
-        if (e.target.closest('#btnCipherUndo')) { ui.cipher.pop(); SFX.click(); refreshAnswerArea(q); return; }
-        if (e.target.closest('#btnCipherReset')) { ui.cipher = []; SFX.click(); refreshAnswerArea(q); return; }
         return;
       }
       if (q.inputType === 'lunch') {
@@ -1930,6 +2616,9 @@
         return;
       }
       if (q.inputType === 'wordcards') {
+        const jt = e.target.closest('[data-jpos]');
+        if (jt) { onJigsawTile(q, Number(jt.dataset.jpos)); return; }
+        if (e.target.closest('#btnJigsawShuffle')) { resetJigsaw(q); return; }
         const wc = e.target.closest('[data-wcard]');
         if (wc) { onWordCard(q, Number(wc.dataset.wcard)); return; }
         const ws = e.target.closest('[data-wslot]');
@@ -1943,7 +2632,7 @@
         if (mc) { const [r, c] = mc.dataset.mcell.split(',').map(Number); mazeTapCell(q, act, r, c); return; }
         const md = e.target.closest('[data-mdir]');
         if (md) { mazeMove(q, act, md.dataset.mdir); return; }
-        if (e.target.closest('#btnMazeReset')) { ui.maze = mazeFresh(q); SFX.click(); refreshAnswerArea(q); toast('출발점으로 돌아왔다.'); return; }
+        if (e.target.closest('#btnMazeReset')) { ui.maze = mazeFresh(q); mazeSave(q); SFX.click(); refreshAnswerArea(q); toast('출발점으로 돌아왔다.'); return; }
       }
     });
   }
@@ -1962,7 +2651,7 @@
           <h2 style="margin-top:8px">${esc(act.title)} — ${n}개의 단서를 모두 풀었다</h2>
           <p class="muted" style="margin-top:8px">${isLast ? '세 번째 봉인이 열렸다. 새벽빛 속에서 마지막 문이 열린다.' : (ai === 0 ? '첫 번째 봉인이 열렸다. 두 번째 봉인 영상으로 다음 무대를 확인하라.' : '두 번째 봉인이 열렸다. 마지막 봉인 영상으로 진짜 거점을 확인하라.')}</p>
           <div class="row" style="justify-content:center; margin-top:20px">
-            <button class="btn btn-primary" id="btnUnlock" type="button">${isLast ? '엔딩 영상 보기 ▶' : '봉인 해제 영상 보기 ▶'}</button>
+            <button class="btn btn-primary" id="btnUnlock" type="button">${isLast ? '엔딩 영상 보기 ▶' : (ai === 0 ? '봉인 1 파열 영상 보기 ▶' : (ai === 1 ? '봉인 2 해제 영상 보기 ▶' : '봉인 해제 영상 보기 ▶'))}</button>
           </div>
         </div>
         ${stillCard(act.clearStill, act.clearAlt, act.clearCaption, 'still-clear')}
@@ -1974,7 +2663,7 @@
         </div>
       </div>`, true);
     screen.classList.add('unlock-wipe');
-    $('#btnUnlock').addEventListener('click', () => { SFX.click(); go('unlockVideo'); });
+    $('#btnUnlock').addEventListener('click', () => { SFX.click(); go(state.act <= 1 ? 'sealBreak' : 'unlockVideo'); });
   }
 
   /* ---------- Unlock / ending video ---------- */
@@ -1991,7 +2680,6 @@
         <div class="video-stage vstage" id="unlockStage">
           <video id="unlockVideo" src="${u.video}" poster="${u.poster}" playsinline preload="auto"></video>
           <div class="vid-curtain" aria-hidden="true"></div>
-          <button class="video-skip" id="btnSkipUnlock" type="button" aria-label="영상 건너뛰기">건너뛰기 ⏭</button>
           <div class="video-sub"><span id="unlockSub"></span></div>
           <div class="video-top-title">
             <div class="v-kicker">${esc(u.kicker)}</div>
@@ -2006,7 +2694,7 @@
           </div>
         </div>
         <div class="video-actions">
-          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 다음 무대로 들어갑니다. <b>건너뛰기</b>로 바로 넘어갈 수 있고, 영상이 재생되는 동안에는 90분 타이머가 멈춥니다.</span>
+          <span class="muted small">영상은 끝까지 시청합니다. 영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 다음 무대로 들어갑니다. 영상이 재생되는 동안에는 90분 타이머가 멈춥니다.</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn2" type="button" hidden>🔊 소리 켜기</button>
           </div>
@@ -2017,7 +2705,6 @@
     const stage = $('#unlockStage');
     const endOv = $('#unlockEnd');
     const um = $('#unmuteBtn2');
-    const skipBtn = $('#btnSkipUnlock');
     const nextAfterVideo = () => {
       resumeTimerAfterVideo();
       if (state.act < DATA.acts.length - 1) {
@@ -2028,15 +2715,92 @@
         go('finale');
       }
     };
-    // 영상이 끝나도 자동 전환하지 않고 — 종료 버튼(📂)을 직접 눌러 다음 단계로
+    // 영상이 끝나도 자동 전환하지 않고 — 종료 버튼(📂)을 직접 눌러 다음 단계로 (별도 스킵 버튼 없음)
     // (자막은 u.lines 와 동기화 · 재생 시작/종료 시 커튼으로 페이드 인/아웃)
-    bindVideo(v, u.lines || [], () => { if (endOv) endOv.classList.add('show'); if (skipBtn) skipBtn.hidden = true; }, stage, $('#unlockSub'), um);
+    bindVideo(v, u.lines || [], () => { if (endOv) endOv.classList.add('show'); }, stage, $('#unlockSub'), um);
     bindVideoTimer(v);
     if (um) um.addEventListener('click', () => { v.muted = false; um.hidden = true; v.play().catch(() => {}); });
-    if (skipBtn) skipBtn.addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} nextAfterVideo(); });
     $('#btnUnlockNext').addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} nextAfterVideo(); });
     $('#btnUnlockReplay').addEventListener('click', () => {
-      SFX.click(); if (endOv) endOv.classList.remove('show'); if (skipBtn) skipBtn.hidden = false;
+      SFX.click(); if (endOv) endOv.classList.remove('show');
+      if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
+      try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
+    });
+  }
+
+  /* ---------- 봉인 파열/해제 영상 + ‘봉인 N 해제’ 확인 창 (ACT 1→2: seal1_break, ACT 2→3: seal2_break) ---------- */
+  const SEAL_CFG = [
+    {
+      n: 1, src: 'assets/video/seal1_break.mp4', poster: 'assets/video/seal1_break_poster.jpg',
+      kicker: 'SEAL 01 · 봉인 파열', vKicker: 'SEAL 01 BREAK', vTitle: '붉은 봉인이 갈라진다',
+      vText: '첫 번째 봉인에 금이 가고, 단단한 밀랍이 조각조각 부서져 흩어진다.',
+      endKicker: 'SEAL 01 BROKEN', endTitle: '봉인이 깨졌다', nextLabel: '봉인 1 해제 확인 →',
+      openKicker: 'SEAL 01 · OPEN', modalTitle: '봉인 1 해제',
+      modalText: '붉은 봉인이 갈라지고 조각조각 부서져 흩어졌다.<br>ACT 1의 단서 9개를 모두 풀어 첫 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
+    },
+    {
+      n: 2, src: 'assets/video/seal2_break.mp4', poster: 'assets/video/seal2_break_poster.jpg',
+      kicker: 'SEAL 02 · 봉인 해제', vKicker: 'SEAL 02 UNLOCK', vTitle: '열쇠가 자물쇠를 연다',
+      vText: '벽에 걸린 낡은 열쇠가 열쇠 구멍에 들어가 돌아가고, 철컥 — 자물쇠가 풀리며 무거운 문이 열린다.',
+      endKicker: 'SEAL 02 OPEN', endTitle: '문이 열렸다', nextLabel: '봉인 2 해제 확인 →',
+      openKicker: 'SEAL 02 · OPEN', modalTitle: '봉인 2 해제',
+      modalText: '열쇠가 자물쇠에 들어가 철컥 돌아가고, 굳게 닫혔던 철문이 열렸다.<br>ACT 2의 단서 6개를 모두 풀어 두 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
+    },
+  ];
+  function sealCfg(act) { return SEAL_CFG[act === 1 ? 1 : 0]; }
+  function showSealModal(act) {
+    const C = sealCfg(act);
+    const root = openModal(`
+      <div class="seal-break" id="sealBreakCard">
+        <div class="seal-shards${C.n === 2 ? ' lock' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="sb-kicker">${C.openKicker}</div>
+        <h3 class="sb-title">${C.modalTitle}</h3>
+        <p class="sb-text">${C.modalText}</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary sb-go" id="btnSealGo" type="button">다음으로 (영상 재생) →</button>
+        </div>
+      </div>`);
+    const go2 = root.querySelector('#btnSealGo');
+    if (go2) go2.addEventListener('click', () => { SFX.click(); closeModal(); resumeTimerAfterVideo(); go('unlockVideo'); });
+  }
+  function renderSealBreak() {
+    const C = sealCfg(state.act);
+    setScreen(`
+      <div class="wipe-layer" aria-hidden="true"><i></i><i></i></div>
+      <div class="stack">
+        <div class="kicker">${C.kicker}</div>
+        <div class="video-stage vstage" id="sealStage">
+          <video id="sealVideo" src="${C.src}" poster="${C.poster}" playsinline preload="auto"></video>
+          <div class="vid-curtain" aria-hidden="true"></div>
+          <div class="video-sub"><span id="sealSub"></span></div>
+          <div class="video-top-title">
+            <div class="v-kicker">${C.vKicker}</div>
+            <div class="v-title">${C.vTitle}</div>
+            <div class="v-text">${C.vText}</div>
+          </div>
+          <div class="video-end" id="sealEnd">
+            <div class="ve-kicker">${C.endKicker}</div>
+            <div class="ve-title">${C.endTitle}</div>
+            <button class="btn btn-primary ve-go" id="btnSealNext" type="button">${C.nextLabel}</button>
+            <button class="btn btn-sm ve-replay" id="btnSealReplay" type="button">↻ 영상 다시 보기</button>
+          </div>
+        </div>
+        <div class="video-actions">
+          <span class="muted small">영상이 끝나면 <b>${C.modalTitle}</b> 확인 창이 나타납니다. 영상이 재생되는 동안에는 90분 타이머가 멈춥니다.</span>
+          <div class="row"><button class="btn btn-sm" id="unmuteBtn3" type="button" hidden>🔊 소리 켜기</button></div>
+        </div>
+      </div>`, true);
+    screen.classList.add('unlock-wipe');
+    const v = $('#sealVideo');
+    const stage = $('#sealStage');
+    const endOv = $('#sealEnd');
+    const um = $('#unmuteBtn3');
+    if (um) um.addEventListener('click', () => { v.muted = false; um.hidden = true; v.play().catch(() => {}); });
+    bindVideo(v, [], () => { if (endOv) endOv.classList.add('show'); showSealModal(state.act); }, stage, $('#sealSub'), um);
+    bindVideoTimer(v);
+    $('#btnSealNext').addEventListener('click', () => { SFX.click(); showSealModal(state.act); });
+    $('#btnSealReplay').addEventListener('click', () => {
+      SFX.click(); closeModal(); if (endOv) endOv.classList.remove('show');
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
@@ -2364,6 +3128,7 @@
       steps.push({ phase: 'actIntro', act: ai });
       act.questions.forEach((q, qi) => steps.push({ phase: 'question', act: ai, q: qi }));
       steps.push({ phase: 'actClear', act: ai });
+      if (ai === 0 || ai === 1) steps.push({ phase: 'sealBreak', act: ai });
       steps.push({ phase: 'unlockVideo', act: ai });
     });
     steps.push({ phase: 'finale' });
@@ -2373,7 +3138,7 @@
   function teacherStepIndex() {
     const steps = teacherSteps(), ph = state.phase;
     if (ph === 'question') return steps.findIndex((s) => s.phase === 'question' && s.act === state.act && s.q === state.q);
-    if (ph === 'actIntro' || ph === 'actClear' || ph === 'unlockVideo') return steps.findIndex((s) => s.phase === ph && s.act === state.act);
+    if (ph === 'actIntro' || ph === 'actClear' || ph === 'unlockVideo' || ph === 'sealBreak') return steps.findIndex((s) => s.phase === ph && s.act === state.act);
     return steps.findIndex((s) => s.phase === ph);
   }
   function teacherGoStep(idx) {
@@ -2391,7 +3156,7 @@
       state.cleared[ai] = Math.max(state.cleared[ai] || 0, st.q);   // 건너뛴 앞 문제는 통과 처리(교사 점프와 동일)
       ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
       if (ai > 0) state.unlockSeen[ai - 1] = true;
-    } else if (st.phase === 'actClear' || st.phase === 'unlockVideo') {
+    } else if (st.phase === 'actClear' || st.phase === 'unlockVideo' || st.phase === 'sealBreak') {
       state.act = ai; state.q = DATA.acts[ai].questions.length - 1;
       state.cleared[ai] = DATA.acts[ai].questions.length;
       ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
@@ -2401,7 +3166,7 @@
     } else if (st.phase === 'finale' || st.phase === 'cert') {
       if (!state.endedAt) state.endedAt = Date.now();
     }
-    if (['actIntro', 'question', 'actClear', 'unlockVideo'].indexOf(st.phase) !== -1 && !state.started) {
+    if (['actIntro', 'question', 'actClear', 'unlockVideo', 'sealBreak'].indexOf(st.phase) !== -1 && !state.started) {
       state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000;
       state.pausedRemain = null; state.timeUpShown = false;
     }
@@ -2657,7 +3422,7 @@
      ============================================================ */
   $('#muteBtn').addEventListener('click', () => {
     state.muted = !state.muted; save(); renderHud();
-    if (!state.muted) SFX.click();
+    if (state.muted) stopAct1Drone(0.1); else SFX.click();
   });
 
   document.addEventListener('pointerdown', function onFirst() { ensureAudio(); document.removeEventListener('pointerdown', onFirst); }, { passive: true });
@@ -2684,7 +3449,7 @@
         state.phase = 'actClear';
       }
       ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
-    } else if (state.phase === 'actClear' || state.phase === 'unlockVideo') {
+    } else if (state.phase === 'actClear' || state.phase === 'unlockVideo' || state.phase === 'sealBreak') {
       if (done < act.questions.length) { state.q = done; state.phase = 'question'; }
       ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
     }
