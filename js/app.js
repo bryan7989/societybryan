@@ -427,11 +427,14 @@
                      <button class="btn" id="btnFresh" type="button">처음부터 다시</button>` :
                     `<button class="btn btn-primary landing-cta" id="btnOpen" type="button">사건 파일 열기 →</button>`}
         </div>
-        <p class="save-note">진행 상황은 이 기기에 자동 저장됩니다. 새로고침하거나 앱을 다시 열어도 이어서 할 수 있습니다.</p>
+        <p class="save-note">진행 상황은 이 기기에 자동 저장됩니다. 새로고침하거나 앱을 다시 열어도 이어서 할 수 있습니다.
+          <button id="btnLandingTeacher" type="button" style="display:inline-block;margin-left:10px;padding:2px 9px;font-size:12.5px;color:#7f8ca4;background:rgba(255,255,255,.04);border:1px solid rgba(127,140,164,.28);border-radius:999px;cursor:pointer;vertical-align:middle">교사 모드</button>
+        </p>
       </section>`, true);
 
     const open = $('#btnOpen'); if (open) open.addEventListener('click', () => { SFX.click(); if (state.started) go(state.phase); else if (state.openingSeen) go('brief'); else go('opening'); });
     const res = $('#btnResume'); if (res) res.addEventListener('click', () => { SFX.click(); go(state.phase); });
+    const lt = $('#btnLandingTeacher'); if (lt) lt.addEventListener('click', () => { SFX.click(); requestTeacherPanel(); });
     const fresh = $('#btnFresh'); if (fresh) fresh.addEventListener('click', () => {
       if (confirm('저장된 수사 기록을 지우고 처음부터 시작할까요?')) resetAll();
     });
