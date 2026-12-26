@@ -501,7 +501,7 @@ window.ESCAPE_DATA = {
      "inputType": "wordcards",
      "placeholder": "",
      "hints": [
-      "①은 사하라 사막, ②는 아부자·라고스가 있는 나이지리아, ③은 지중해 연안과 남아프리카 공화국 일대의 온대 기후다."
+      "①은 세계에서 가장 큰 사막, ②는 아부자·라고스가 있는 나라, ③은 지중해 연안과 남아프리카 공화국 일대에 나타나는 기후다. 13장 카드로 세 낱말을 먼저 완성하고, 빈칸에 쓰고 남은 카드 세 장을 찾아라."
      ],
      "hint3": "y173bAgiSTtkELESsJC37TlnRf7ZXsN+ijssOAU7toY9rGY2YUXVNJX8YL+O9scgvyj9WmsXYtVxKUDyJWJRl+Zf5GZlYD1m7Mpi7YI/85LG7dmvfHGCRYLRC6Azzq867Pf2tDiWQCQqokSFnGdI",
      "hashes": [
