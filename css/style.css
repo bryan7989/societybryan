@@ -22,7 +22,10 @@ body{
   font-size:18px; line-height:1.58; min-height:100vh;
   letter-spacing:-.01em;
   background-image:radial-gradient(1200px 700px at 50% -10%, #1b2436 0%, rgba(10,13,20,0) 60%);
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
 }
+input,textarea{-webkit-user-select:text; user-select:text; -webkit-touch-callout:default}
+img{-webkit-user-drag:none; user-drag:none}
 body::before{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
   background-image:url("../assets/img/hero.jpg"); background-size:cover; background-position:center;
