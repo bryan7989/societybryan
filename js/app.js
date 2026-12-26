@@ -1066,9 +1066,10 @@
     // 힌트 (초단순화: 영상 힌트 토글 + 2단계 힌트)
     bindHintEvents(q);
 
-    // 다음 단서로 이동 — 페이지 전환 시 전자음 없음(무음)
+    // 다음 단서로 이동 — 자물쇠 해제 · 철문 열리는 소리 재생
     const next = $('#btnNext');
     if (next) next.addEventListener('click', () => {
+      SFX.unlock();
       if (state.q + 1 < act.questions.length) { state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; go('question'); }
       else { go('actClear'); }
     });
@@ -2430,6 +2431,42 @@
         const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
         if (map[e.key]) { e.preventDefault(); ensureAudio(); mazeMove(q, DATA.acts[state.act], map[e.key]); }
       }
+    }
+  });
+
+  /* ============================================================
+     문제 복사·드래그 방지 (AI 치팅 방지 · 교사 모드 제외)
+     — 화면 세로 스크롤(읽기)과 입력칸, a3q6 카드 드래그는 정상 작동
+     ============================================================ */
+  let copyWarnAt = 0;
+  function isEditable(el) {
+    return !!(el && el.closest && el.closest('input, textarea'));
+  }
+  function warnNoCopy() {
+    const now = Date.now();
+    if (now - copyWarnAt < 1800) return;
+    copyWarnAt = now;
+    toast('문제 내용과 단서 이미지는 복사할 수 없습니다.');
+  }
+  ['copy', 'cut', 'contextmenu', 'selectstart'].forEach((ev) => {
+    document.addEventListener(ev, (e) => {
+      if (teacherUnlocked || isEditable(e.target)) return;
+      e.preventDefault();
+      if (ev === 'copy' || ev === 'cut') warnNoCopy();
+    });
+  });
+  document.addEventListener('dragstart', (e) => {
+    if (teacherUnlocked) return;
+    if (e.target && e.target.closest && e.target.closest('.sort-item')) return;
+    e.preventDefault();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (teacherUnlocked || isEditable(e.target)) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = (e.key || '').toLowerCase();
+    if (mod && (k === 'c' || k === 'x' || k === 'a' || k === 's' || k === 'u')) {
+      e.preventDefault();
+      if (k === 'c' || k === 'x') warnNoCopy();
     }
   });
 
