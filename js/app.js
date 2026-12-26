@@ -8,6 +8,9 @@
   const DATA = window.ESCAPE_DATA;
   const META = DATA.meta;
   const STORE_KEY = 'escape2026_state_v1';
+  // 교사 전용 파라미터(?teacher=1)로 들어왔을 때만 랜딩에 ‘교사 모드’ 버튼을 노출한다(학생 화면에는 없음)
+  const URL_QP = new URLSearchParams(location.search);
+  const TEACHER_QUERY = URL_QP.get('teacher') === '1' || URL_QP.get('teacher') === 'true';
 
   /* ============================================================
      유틸 · SHA-256 (외부 의존성 없음)
@@ -132,18 +135,24 @@
      ============================================================ */
   function freshState() {
     return {
-      v: 1, started: false, startAt: null, timerEnd: null, pausedRemain: null, timeUpShown: false,
+      v: 1, started: false, startAt: null, timerEnd: null, pausedRemain: null, pausedBy: null, videoPaused: false, timeUpShown: false,
       student: { no: '', name: '' },
       phase: 'landing', act: 0, q: 0,
-      cleared: [0, 0, 0], qEnter: {}, hints: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
+      cleared: [0, 0, 0], qEnter: {}, hints: {}, hintAt: {}, hintWrongBase: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
       hintReady: {}, hintInstant: false,
       muted: false, openingSeen: false, unlockSeen: [false, false, false]
     };
   }
 
   let state = freshState();
-  const HINT_DELAY_SEC = 300;                // 문제 진입 후 5분(300초)이 지나면 힌트·영상 버튼 등장
+  // 힌트 해금: 문제 진입 2분(120초) 경과 또는 오답 3회 중 먼저 도달하면 첫 번째 힌트(영상 포함)가 열린다.
+  // 두 번째 힌트(결정적 단서)는 첫 힌트를 본 뒤 2분 추가 경과 또는 오답 3회 추가 누적 시 열린다.
+  const HINT_DELAY_SEC = 120;
   const HINT_DELAY_MS = HINT_DELAY_SEC * 1000;
+  const HINT_WRONG_NEED = 3;
+  const HINT2_DELAY_SEC = 120;
+  const HINT2_DELAY_MS = HINT2_DELAY_SEC * 1000;
+  const HINT2_WRONG_NEED = 3;
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
     tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null,
@@ -342,14 +351,44 @@
   }
 
   let lastTimeUpCheck = false;
+  // 90분 타이머의 남은 시간(ms) — 일시정지(교사 또는 영상 재생) 중에는 pausedRemain 고정값
+  function timerRemainMs(now) {
+    const t = now || Date.now();
+    if (state.pausedRemain != null) return Math.max(0, state.pausedRemain);
+    if (state.started && state.timerEnd) return Math.max(0, state.timerEnd - t);
+    return META.durationMin * 60000;
+  }
+  // 영상 재생 중 타이머 일시정지/재개 (교사가 직접 멈춘 일시정지는 건드리지 않는다)
+  function pauseTimerForVideo() {
+    if (state.pausedRemain != null) {
+      if (state.pausedBy === 'video') state.videoPaused = true;
+      return;
+    }
+    if (!state.started || state.timerEnd == null) { state.videoPaused = true; return; }
+    state.pausedRemain = Math.max(0, state.timerEnd - Date.now());
+    state.pausedBy = 'video'; state.videoPaused = true;
+    save();
+    updateTimerDisplay();
+  }
+  function resumeTimerAfterVideo() {
+    const wasVideoPause = state.pausedBy === 'video';
+    state.videoPaused = false;
+    if (wasVideoPause && state.pausedRemain != null) {
+      state.timerEnd = Date.now() + state.pausedRemain;
+      state.pausedRemain = null; state.pausedBy = null;
+      save();
+      updateTimerDisplay();
+    }
+  }
   function updateTimerDisplay() {
     const el = $('#timerText');
     const tm = $('#timer');
     if (!state.started || !state.timerEnd) return;
-    const remain = state.pausedRemain != null ? state.pausedRemain : Math.max(0, state.timerEnd - Date.now());
+    const remain = timerRemainMs();
     el.textContent = fmtClock(remain);
     tm.classList.toggle('warn', remain <= 10 * 60000 && remain > 5 * 60000);
     tm.classList.toggle('crit', remain <= 5 * 60000);
+    tm.classList.toggle('paused', state.pausedRemain != null);
     if (remain <= 0 && !state.timeUpShown && state.pausedRemain == null) {
       state.timeUpShown = true; save(); showTimeUpModal();
     }
@@ -427,8 +466,8 @@
                      <button class="btn" id="btnFresh" type="button">처음부터 다시</button>` :
                     `<button class="btn btn-primary landing-cta" id="btnOpen" type="button">사건 파일 열기 →</button>`}
         </div>
-        <p class="save-note">진행 상황은 이 기기에 자동 저장됩니다. 새로고침하거나 앱을 다시 열어도 이어서 할 수 있습니다.
-          <button id="btnLandingTeacher" type="button" style="display:inline-block;margin-left:10px;padding:2px 9px;font-size:12.5px;color:#7f8ca4;background:rgba(255,255,255,.04);border:1px solid rgba(127,140,164,.28);border-radius:999px;cursor:pointer;vertical-align:middle">교사 모드</button>
+        <p class="save-note">진행 상황은 이 기기의 브라우저에만 자동 저장됩니다. 새로고침하거나 앱을 다시 열어도 이어서 할 수 있습니다.${TEACHER_QUERY ? `
+          <button id="btnLandingTeacher" type="button" style="display:inline-block;margin-left:10px;padding:2px 9px;font-size:12.5px;color:#7f8ca4;background:rgba(255,255,255,.04);border:1px solid rgba(127,140,164,.28);border-radius:999px;cursor:pointer;vertical-align:middle">교사 모드</button>` : ''}
         </p>
       </section>`, true);
 
@@ -477,6 +516,14 @@
     }
   }
 
+  // 영상 재생 중에는 90분 타이머를 멈춘다(playing → pause, ended/skip/error → resume).
+  // 이미 끝난 뒤 다시 보기를 누르면 playing 이벤트에서 다시 멈춘다.
+  function bindVideoTimer(video) {
+    video.addEventListener('playing', () => { pauseTimerForVideo(); });
+    video.addEventListener('ended', () => { resumeTimerAfterVideo(); });
+    video.addEventListener('error', () => { resumeTimerAfterVideo(); });
+  }
+
   function renderOpening() {
     state.openingSeen = false;
     setScreen(`
@@ -485,6 +532,7 @@
         <div class="video-stage vstage" id="openStage">
           <video id="openVideo" src="assets/video/opening.mp4" poster="assets/video/opening_poster.jpg" playsinline preload="auto"></video>
           <div class="vid-curtain" aria-hidden="true"></div>
+          <button class="video-skip" id="btnSkipOpen" type="button" aria-label="오프닝 영상 건너뛰기">건너뛰기 ⏭</button>
           <div class="video-sub"><span id="openSub"></span></div>
           <div class="video-end" id="openEnd">
             <div class="ve-kicker">OPENING END</div>
@@ -494,7 +542,7 @@
           </div>
         </div>
         <div class="video-actions">
-          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 사건 브리핑으로 들어갑니다. (소리가 나지 않으면 아래 버튼)</span>
+          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 사건 브리핑으로 들어갑니다. <b>건너뛰기</b>로 바로 넘어갈 수 있고, 영상이 재생되는 동안에는 90분 타이머가 멈춥니다. (소리가 나지 않으면 아래 버튼)</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn" type="button" hidden>🔊 소리 켜기</button>
           </div>
@@ -504,13 +552,16 @@
     const stage = $('#openStage');
     const unm = $('#unmuteBtn');
     const endOv = $('#openEnd');
-    const enterBrief = () => { state.openingSeen = true; go('brief'); };
+    const skipBtn = $('#btnSkipOpen');
+    const enterBrief = () => { resumeTimerAfterVideo(); state.openingSeen = true; go('brief'); };
     if (unm) unm.addEventListener('click', () => { v.muted = false; v.volume = 1; unm.hidden = true; v.play().catch(() => {}); });
     // 영상이 끝나도 자동 전환하지 않고 — 종료 버튼(📂)을 직접 눌러 들어간다
-    bindVideo(v, DATA.openingLines, () => { if (endOv) endOv.classList.add('show'); }, stage, $('#openSub'), unm);
+    bindVideo(v, DATA.openingLines, () => { if (endOv) endOv.classList.add('show'); if (skipBtn) skipBtn.hidden = true; }, stage, $('#openSub'), unm);
+    bindVideoTimer(v);
+    if (skipBtn) skipBtn.addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} enterBrief(); });
     $('#btnOpenNext').addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} enterBrief(); });
     $('#btnOpenReplay').addEventListener('click', () => {
-      SFX.click(); if (endOv) endOv.classList.remove('show');
+      SFX.click(); if (endOv) endOv.classList.remove('show'); if (skipBtn) skipBtn.hidden = false;
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
@@ -561,10 +612,11 @@
         <div class="card brief-reg">
           <h3>수사관 등록</h3>
           <div class="field-row">
-            <div class="field"><label for="stNo">학번</label><input class="input" id="stNo" type="text" inputmode="numeric" placeholder="예: 30201" autocomplete="off" maxlength="12" value="${esc(state.student.no)}"></div>
-            <div class="field"><label for="stName">이름</label><input class="input" id="stName" type="text" placeholder="예: 홍길동" autocomplete="off" maxlength="20" value="${esc(state.student.name)}"></div>
+            <div class="field"><label for="stNo">학번 (5자리)</label><input class="input" id="stNo" type="text" inputmode="numeric" placeholder="예: 30215" autocomplete="off" maxlength="12" aria-describedby="stNoHint" value="${esc(state.student.no)}"><span class="field-hint" id="stNoHint">학년·반·번호 5자리 — 예: 30215 (3학년 02반 15번)</span></div>
+            <div class="field"><label for="stName">이름</label><input class="input" id="stName" type="text" placeholder="예: 홍길동" autocomplete="off" maxlength="20" value="${esc(state.student.name)}"><span class="field-hint">인증서에 표시되는 이름</span></div>
           </div>
-          <div class="row" style="margin-top:18px">
+          <p class="privacy-note" id="privacyNote"><span aria-hidden="true">🔒</span> 입력한 학번과 이름은 <b>이 기기 브라우저의 저장소(localStorage)</b>에만 저장되며, 외부 서버로 전송되지 않습니다.</p>
+          <div class="row" style="margin-top:14px">
             <button class="btn btn-primary" id="btnStart" type="button">타이머 시작 · 수사 시작 ▶</button>
             <span class="muted small" style="align-self:center">‘수사 시작’을 누르는 순간 90분 카운트다운이 시작됩니다.</span>
           </div>
@@ -576,8 +628,8 @@
       if (!no || !name) { toast('학번과 이름을 모두 입력해 주세요.'); (!no ? $('#stNo') : $('#stName')).focus(); return; }
       state.student = { no, name };
       state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000;
-      state.pausedRemain = null; state.timeUpShown = false;
-      state.cleared = [0, 0, 0]; state.qEnter = {}; state.hints = {}; state.hintsUsed = 0; state.wrong = {}; state.solvedAt = {}; state.endedAt = null;
+      state.pausedRemain = null; state.pausedBy = null; state.videoPaused = false; state.timeUpShown = false;
+      state.cleared = [0, 0, 0]; state.qEnter = {}; state.hints = {}; state.hintAt = {}; state.hintWrongBase = {}; state.hintsUsed = 0; state.wrong = {}; state.solvedAt = {}; state.endedAt = null;
       state.hintReady = {}; state.act = 0; state.q = 0;
       SFX.unlock();
       go('actIntro');
@@ -766,10 +818,11 @@
     </div>`;
   }
 
-  /* ---------- 힌트 UI (5분 후 등장 + 2단계) ----------
-     문제 진입 후 5분(300초) 동안은 작은 카운트다운 배지(⏳ 힌트 열림까지 4:59)만 보이고,
-     5분이 되면 펄스와 함께 큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 부드럽게 등장한다.
-     💡 힌트 보기: 핵심 1줄 → 결정적 단서, 딱 2단계 */
+  /* ---------- 힌트 UI (2분·오답 3회 해금 + 2단계) ----------
+     문제 진입 후 2분(120초) 또는 오답 3회 중 먼저 도달하면 카운트다운 배지가 사라지고
+     큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 펄스와 함께 등장한다.
+     💡 힌트 보기: 핵심 1줄 → 결정적 단서, 딱 2단계.
+     결정적 단서는 첫 힌트를 본 뒤 2분 추가 경과 또는 오답 3회 추가 누적 시 열린다. */
   function hintStage(q) {
     const h = state.hints[q.id];
     if (!h) return 0;
@@ -784,12 +837,32 @@
     return m + ':' + String(s).padStart(2, '0');
   }
 
+  function hintWrongCount(q) { return (state.wrong && state.wrong[q.id]) || 0; }
+
+  // 첫 힌트(영상 포함): 진입 2분 경과 또는 오답 3회
   function hintRemainMs(q) {
     if (state.hintInstant) return 0;
     if (state.hintReady && state.hintReady[q.id]) return 0;
     if (hintStage(q) > 0) return 0;          // 이미 힌트를 연 문제는 버튼 유지
+    if (hintWrongCount(q) >= HINT_WRONG_NEED) return 0;
     const t0 = state.qEnter[q.id] || Date.now();
     return Math.max(0, HINT_DELAY_MS - (Date.now() - t0));
+  }
+
+  // 두 번째 힌트(결정적 단서): 첫 힌트 공개 후 2분 추가 경과 또는 오답 3회 추가 누적
+  function hint2RemainMs(q) {
+    if (state.hintInstant) return 0;
+    if (state.hintReady && state.hintReady[q.id]) return 0;
+    if (hintStage(q) >= 2) return 0;
+    const base = (state.hintWrongBase && state.hintWrongBase[q.id]) || 0;
+    if (hintWrongCount(q) - base >= HINT2_WRONG_NEED) return 0;
+    const t = state.hintAt && state.hintAt[q.id];
+    if (!t) return HINT2_DELAY_MS;
+    return Math.max(0, HINT2_DELAY_MS - (Date.now() - t));
+  }
+  function hint2WrongLeft(q) {
+    const base = (state.hintWrongBase && state.hintWrongBase[q.id]) || 0;
+    return Math.max(0, Math.min(HINT2_WRONG_NEED, base + HINT2_WRONG_NEED - hintWrongCount(q)));
   }
 
   function hintsHTML(q) {
@@ -797,8 +870,9 @@
     const watch = v ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id) : '';
     const remain = hintRemainMs(q);
     const locked = remain > 0;
-    return `<div class="hint-zone${locked ? ' is-locked' : ' is-ready'}" id="hintZone" data-hint-delay="${HINT_DELAY_SEC}">
-      <div class="hint-countdown" id="hintCountdown" role="status" aria-live="off"${locked ? '' : ' hidden'}><span class="hc-ico" aria-hidden="true">⏳</span> 힌트 열림까지 <b id="hintCountdownTime">${fmtCountdown(remain)}</b></div>
+    const wc = Math.min(hintWrongCount(q), HINT_WRONG_NEED);
+    return `<div class="hint-zone${locked ? ' is-locked' : ' is-ready'}" id="hintZone" data-hint-delay="${HINT_DELAY_SEC}" data-hint-wrong="${HINT_WRONG_NEED}">
+      <div class="hint-countdown" id="hintCountdown" role="status" aria-live="off"${locked ? '' : ' hidden'}><span class="hc-ico" aria-hidden="true">⏳</span> 힌트 열림까지 <b id="hintCountdownTime">${fmtCountdown(remain)}</b><span class="hc-sub"> · 오답 <span id="hintCountdownWrong">${wc}</span>/${HINT_WRONG_NEED}</span></div>
       <div class="hint-bar${v ? ' has-video' : ''}${locked ? '' : ' hint-reveal'}" id="hintBar" role="group" aria-label="힌트"${locked ? ' hidden' : ''}>
         ${v ? `<button class="hint-btn video-hint-btn" type="button" id="btnVideoToggle" aria-expanded="false" aria-controls="videoPanel"><span class="hint-ico" aria-hidden="true">🎬</span><span class="hint-lbl" id="btnVideoLabel">영상 힌트</span></button>` : ''}
         <button class="hint-btn hint-main-btn" type="button" id="btnHintMain" aria-expanded="false" aria-controls="hintPanel"><span class="hint-ico" aria-hidden="true">💡</span><span class="hint-lbl" id="btnHintLabel">힌트 보기</span></button>
@@ -826,11 +900,16 @@
     } else {
       const core = q.hints && q.hints[0] ? q.hints[0] : '';
       const finalText = st >= 2 ? decryptText('hint3|' + q.id, q.hint3) : '';
+      const remain2 = st === 1 ? hint2RemainMs(q) : 0;
+      const locked2 = st === 1 && remain2 > 0;
+      const wr2 = hint2WrongLeft(q);
       content.innerHTML = `
         <div class="hint-step on"><span class="hint-tag">💡 핵심 힌트</span><p class="hint-text">${esc(core)}</p></div>
         ${st >= 2
           ? `<div class="hint-step final on"><span class="hint-tag amber">🔎 결정적 단서</span><p class="hint-text">${esc(finalText)}</p></div>`
-          : `<button type="button" class="btn btn-sm btn-final-hint" id="btnHintFinal">🔎 결정적 단서 보기 (한 번 더!)</button>`}`;
+          : locked2
+            ? `<button type="button" class="btn btn-sm btn-final-hint is-locked" id="btnHintFinal" aria-disabled="true">🔎 결정적 단서 잠김 — ⏳ <span id="hint2Countdown">${fmtCountdown(remain2)}</span> · 오답 <span id="hint2Wrong">${wr2}</span>/${HINT2_WRONG_NEED} 더</button><p class="muted small" style="margin:0">결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답을 3회 더 내면 열립니다.</p>`
+            : `<button type="button" class="btn btn-sm btn-final-hint" id="btnHintFinal">🔎 결정적 단서 보기 (한 번 더!)</button>`}`;
       panel.classList.add('open');
     }
     if (btn) {
@@ -843,7 +922,17 @@
 
   function revealHintStage(q, idx) {
     if (!Array.isArray(state.hints[q.id])) state.hints[q.id] = [false, false];
+    if (idx === 1 && hint2RemainMs(q) > 0) {
+      toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
+      return;
+    }
     if (state.hints[q.id][idx]) return;
+    if (idx === 0 && !(state.hintAt && state.hintAt[q.id])) {
+      if (!state.hintAt) state.hintAt = {};
+      if (!state.hintWrongBase) state.hintWrongBase = {};
+      state.hintAt[q.id] = Date.now();
+      state.hintWrongBase[q.id] = hintWrongCount(q);
+    }
     state.hints[q.id][idx] = true;
     state.hintsUsed += 1;
     save(); renderHud();
@@ -853,18 +942,33 @@
     toast((idx === 0 ? '핵심 힌트 공개' : '결정적 단서 공개') + ' — 누적 힌트 ' + state.hintsUsed + '개');
   }
 
-  // 5분(300초) 경과 확인 · 카운트다운 갱신 (setInterval 250ms)
+  // 두 번째 힌트 잠금 해제 감지·카운트다운 갱신 (setInterval 250ms에서 호출)
+  function updateHint2UI(q) {
+    if (hintStage(q) !== 1) return;
+    const btn = $('#btnHintFinal'); if (!btn) return;
+    const remain2 = hint2RemainMs(q);
+    if (remain2 <= 0) {
+      if (btn.getAttribute('aria-disabled') === 'true') renderHintPanel(q);
+      return;
+    }
+    const c = $('#hint2Countdown'), w = $('#hint2Wrong');
+    if (c) { const t = fmtCountdown(remain2); if (c.textContent !== t) c.textContent = t; }
+    if (w) { const t = String(hint2WrongLeft(q)); if (w.textContent !== t) w.textContent = t; }
+  }
+
+  // 힌트 해금 확인 · 카운트다운 갱신 (setInterval 250ms)
   function updateHintTimer() {
     if (state.phase !== 'question' || ui.solved) return;
     const q = currentQ(); if (!q) return;
-    const cd = $('#hintCountdown'), tm = $('#hintCountdownTime'), bar = $('#hintBar'), zone = $('#hintZone');
+    const cd = $('#hintCountdown'), tm = $('#hintCountdownTime'), wcEl = $('#hintCountdownWrong'), bar = $('#hintBar'), zone = $('#hintZone');
     if (!cd || !bar) return;
     const remain = hintRemainMs(q);
     if (remain > 0) {
       if (tm) { const txt = fmtCountdown(remain); if (tm.textContent !== txt) tm.textContent = txt; }
+      if (wcEl) { const txt = String(Math.min(hintWrongCount(q), HINT_WRONG_NEED)); if (wcEl.textContent !== txt) wcEl.textContent = txt; }
       return;
     }
-    if (!bar.hidden) return;   // 이미 열려 있다
+    if (!bar.hidden) { updateHint2UI(q); return; }   // 이미 열려 있다 — 2번째 힌트 카운트다운만 갱신
     cd.hidden = true;
     bar.hidden = false;
     bar.classList.remove('hint-reveal');
@@ -872,7 +976,8 @@
     bar.classList.add('hint-reveal', 'hint-pulse');
     if (zone) { zone.classList.remove('is-locked'); zone.classList.add('is-ready'); }
     SFX.hint();
-    toast('⏳ 5분 경과 — 힌트 버튼이 열렸다!');
+    const byTime = (Date.now() - (state.qEnter[q.id] || Date.now())) >= HINT_DELAY_MS;
+    toast(byTime ? '⏳ 2분 경과 — 힌트 버튼이 열렸다!' : '✖ 오답 3회 — 힌트 버튼이 열렸다!');
     window.setTimeout(() => { const b = $('#hintBar'); if (b) b.classList.remove('hint-pulse'); }, 3400);
   }
 
@@ -881,7 +986,12 @@
     if (btnHint) btnHint.addEventListener('click', () => {
       const st = hintStage(q);
       if (st === 0) revealHintStage(q, 0);
-      else if (st === 1) revealHintStage(q, 1);
+      else if (st === 1) {
+        const p = $('#hintPanel');
+        if (p && !p.classList.contains('open')) { p.classList.add('open'); btnHint.setAttribute('aria-expanded', 'true'); SFX.click(); return; }
+        if (hint2RemainMs(q) > 0) { toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)'); return; }
+        revealHintStage(q, 1);
+      }
       else {
         const p = $('#hintPanel'); if (!p) return;
         p.classList.toggle('open');
@@ -891,7 +1001,15 @@
     });
     const zone = $('#hintZone');
     if (zone) zone.addEventListener('click', (e) => {
-      if (e.target.closest('#btnHintFinal')) { e.preventDefault(); revealHintStage(q, 1); }
+      const fin = e.target.closest('#btnHintFinal');
+      if (fin) {
+        e.preventDefault();
+        if (fin.getAttribute('aria-disabled') === 'true') {
+          toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
+          return;
+        }
+        revealHintStage(q, 1);
+      }
     });
     renderHintPanel(q);
   }
@@ -921,6 +1039,8 @@
     const ai = state.act, act = DATA.acts[ai], q = act.questions[state.q];
     if (!state.qEnter[q.id]) { state.qEnter[q.id] = Date.now(); save(); }
     if (!state.hints[q.id]) state.hints[q.id] = [false, false];
+    if (!state.hintAt) state.hintAt = {};
+    if (!state.hintWrongBase) state.hintWrongBase = {};
     initUiForQuestion(q);
 
     setScreen(`
@@ -1032,6 +1152,7 @@
       const pi = Number(b.dataset.part), ci = Number(b.dataset.choice);
       ui.compose[pi] = ci;
       $$(`[data-part="${pi}"][data-choice]`, screen).forEach((x) => x.classList.toggle('sel', x === b));
+      const sq = b.closest('.subq'); if (sq) sq.classList.remove('is-wrong');
       updateCompose(q); SFX.click();
     }));
     $$('[data-partinput]', screen).forEach((el) => {
@@ -1145,12 +1266,32 @@
     } else {
       SFX.wrong();
       state.wrong[q.id] = (state.wrong[q.id] || 0) + 1;
-      const pool = act.wrong;
-      let idx = Math.floor(Math.random() * pool.length);
-      if (pool.length > 1 && pool[idx] === ui.lastWrong[q.id]) idx = (idx + 1) % pool.length;
-      ui.lastWrong[q.id] = pool[idx];
       save();
-      showFeedback('bad', pool[idx]);
+      const prev = ui.lastWrong[q.id];
+      let msg;
+      if (q.inputType === 'dial' && Array.isArray(q.partHashes)) {
+        // 선택(개념)이 틀렸는지 다이얼 숫자가 틀렸는지 구분해 피드백
+        const wrongLabels = [];
+        q.parts.forEach((p, i) => {
+          const sel = ui.compose[i];
+          const okPart = sel != null && hashAnswer(String(sel + 1)) === q.partHashes[i];
+          const sq = $(`[data-part="${i}"].subq`, screen);
+          if (sq) sq.classList.toggle('is-wrong', !okPart);
+          if (!okPart) wrongLabels.push(p.label || (i + 1) + '번');
+        });
+        if (wrongLabels.length) {
+          msg = '보기 선택이 틀렸다! 붉게 표시된 ' + wrongLabels.join(' · ') + ' 문항의 보기를 다시 골라라.';
+        } else {
+          msg = '보기 선택은 모두 맞다! 틀린 곳은 ‘다이얼 숫자’뿐이다 — 다이얼을 다시 맞춰 보라.';
+        }
+      } else {
+        const pool = (q.wrong && q.wrong.length) ? q.wrong : act.wrong;
+        let idx = Math.floor(Math.random() * pool.length);
+        if (pool.length > 1 && pool[idx] === prev) idx = (idx + 1) % pool.length;
+        ui.lastWrong[q.id] = pool[idx];
+        msg = pool[idx];
+      }
+      showFeedback('bad', msg);
       playWrongFx();
       if (q.inputType === 'sort') {
         const sl = $('#sortList');
@@ -1340,7 +1481,12 @@
   }
   function refreshAnswerArea(q) {
     const a = $('#answerArea');
-    if (a) a.innerHTML = answerAreaHTML(q);
+    if (!a) return;
+    // 모바일에서 카드를 집을 때마다 화면이 튀지 않도록 스크롤 위치를 보존한다
+    const y = window.scrollY || window.pageYOffset || 0;
+    a.innerHTML = answerAreaHTML(q);
+    const y2 = window.scrollY || window.pageYOffset || 0;
+    if (Math.abs(y2 - y) > 1) window.scrollTo(0, y);
   }
 
   /* ----- 글자 타일 (a1q1) ----- */
@@ -1422,13 +1568,13 @@
     el.innerHTML = ui.pad ? esc(ui.pad) : '<span class="pad-ph">번호를 눌러라</span>';
   }
 
-  /* ----- 색글자 암호 보드 (a1q7) ----- */
+  /* ----- 색글자 암호 보드 (a1q7) — 붉은 타일은 색 외에 ◆ 표시·밑줄·이중 테두리로도 구분 ----- */
   function cipherHTML(q) {
     const len = q.codeLen || 4;
     const reds = q.red || [];
     const tiles = q.board.map((ch, i) => {
       const red = reds.includes(i), used = ui.cipher.includes(i);
-      return `<button type="button" class="cipher-tile${red ? ' red' : ''}${used ? ' used' : ''}" data-cipher="${i}" aria-label="${esc(ch)}, ${i + 1}번째 글자${red ? ', 붉은색' : ''}${used ? ', 선택됨' : ''}" aria-pressed="${used ? 'true' : 'false'}"><span class="ch">${esc(ch)}</span><span class="idx">${i + 1}</span></button>`;
+      return `<button type="button" class="cipher-tile${red ? ' red' : ''}${used ? ' used' : ''}" data-cipher="${i}" aria-label="${esc(ch)}, ${i + 1}번째 글자${red ? ', 붉은 글자(◆ 표시·밑줄)' : ''}${used ? ', 선택됨' : ''}" aria-pressed="${used ? 'true' : 'false'}">${red ? '<span class="cipher-mark" aria-hidden="true">◆</span>' : ''}<span class="ch">${esc(ch)}</span><span class="idx">${i + 1}</span></button>`;
     }).join('');
     const slots = Array.from({ length: len }, (_, k) => {
       const bi = ui.cipher[k];
@@ -1436,6 +1582,7 @@
     }).join('');
     return `<div class="cipher-wrap" id="cipherWrap">
       <div class="cipher-board" role="group" aria-label="색글자 암호 보드">${tiles}</div>
+      <p class="cipher-legend"><span class="cipher-legend-mark" aria-hidden="true">◆</span> 표시와 밑줄·이중 테두리가 있는 타일 = 신문 제호에서 붉게 인쇄되고 밑줄이 그어진 글자</p>
       <div class="compose" id="cipherCode"><span class="muted small" style="margin-right:4px">조합 코드</span>${slots}</div>
       <div class="row"><button type="button" class="btn btn-sm" id="btnCipherUndo">⌫ 되돌리기</button><button type="button" class="btn btn-sm" id="btnCipherReset">초기화 ↻</button><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
       <p class="muted small">단서 신문의 제호에서 ‘색다른’ 글자를 찾아라. 타일을 누를 때마다 아래 조합 코드에 번호가 붙는다.</p>
@@ -1479,7 +1626,7 @@
         <button type="button" data-linc="${i}" data-d="-1" aria-label="${i + 1}번째 자리 내리기">▼</button>
       </div>`).join('')}</div>`;
     return `<div class="lunch-wrap" id="lunchWrap">
-      <div class="lunch-legend">${legend}<span class="muted small" style="align-self:center">색 칸을 탭해 확인하고, 노랑·초록 글자만 월→금 순으로 모아라.</span></div>
+      <div class="lunch-legend">${legend}<span class="muted small" style="align-self:center">기호가 붙은 칸(노랑 ●·초록 ▲)만 탭해 월→금 순으로 모아라. × 표시(분홍·파랑)는 덫이다.</span></div>
       <div class="lunch-grid" role="group" aria-label="주간 급식표">${grid}</div>
       <div class="lunch-picked" id="lunchPicked"><span class="muted small">읽은 글자</span>${pickedSlots}</div>
       ${dial}
@@ -1519,14 +1666,22 @@
     const codeHtml = `<div class="word-row code-row">
         <div class="word-main"><span class="word-no amber">암호</span><span class="word-blanks">${w.code.map((_, k) => wordSlotHTML(q, w, 'c:' + k, '암호 ' + (k + 1) + '번째 칸')).join('')}</span><span class="muted small">← 남은 카드로 완성</span></div>
       </div>`;
-    const tray = w.tray.slice().sort((a, b) => a - b).map((ci) => `<button type="button" class="tile word-card${w.picked && w.picked.from === 'tray' && w.picked.card === ci ? ' held' : ''}" data-wcard="${ci}" aria-label="글자 카드 ${esc(q.cards[ci])}" aria-pressed="${w.picked && w.picked.from === 'tray' && w.picked.card === ci ? 'true' : 'false'}">${esc(q.cards[ci])}</button>`).join('');
-    const hand = w.picked && w.picked.from !== 'tray' ? `<span class="word-hand">든 카드: <b>${esc(q.cards[w.picked.card])}</b> — 놓을 칸을 탭하라</span>` : '';
+    // 카드를 집어도 나머지 카드가 재배열되지 않도록 13장을 항상 제자리에 둔다.
+    // 이미 쓰인 카드는 자리를 지키되 흐리게(사용됨) 표시하고 누를 수 없게 한다.
+    const tray = q.cards.map((ch, ci) => {
+      const inTray = w.tray.includes(ci);
+      const held = !!(w.picked && w.picked.card === ci);
+      const used = !inTray && !held;
+      if (used) return `<button type="button" class="tile word-card used" data-wcard="${ci}" aria-label="글자 카드 ${esc(ch)} — 이미 사용함" disabled tabindex="-1">${esc(ch)}</button>`;
+      return `<button type="button" class="tile word-card${held ? ' held' : ''}" data-wcard="${ci}" aria-label="글자 카드 ${esc(ch)}" aria-pressed="${held ? 'true' : 'false'}">${esc(ch)}</button>`;
+    }).join('');
+    const handTxt = w.picked ? `<span class="word-hand">든 카드: <b>${esc(q.cards[w.picked.card])}</b> — 놓을 칸을 탭하라</span>` : `<span class="word-hand idle">카드를 고르면 여기에 표시된다</span>`;
     return `<div class="wordcards-wrap" id="wordcardsWrap">
       <div class="word-list">${wordsHtml}${codeHtml}</div>
-      <div class="word-tray" id="wordTray" aria-label="글자 카드 13장">${tray || '<span class="muted small">남은 카드가 없다</span>'}</div>
-      ${hand}
+      <div class="word-tray" id="wordTray" aria-label="글자 카드 ${q.cards.length}장">${tray}</div>
+      <div class="word-hand-wrap" id="wordHand" aria-live="polite">${handTxt}</div>
       <div class="row"><button type="button" class="btn btn-sm" id="btnWordUndo">⌫ 마지막 카드 빼기</button><button type="button" class="btn btn-sm" id="btnWordReset">모두 되돌리기 ↻</button><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
-      <p class="muted small">트레이의 글자 카드를 탭해 고른 뒤 빈칸을 탭하면 꽂힌다. 칸의 카드를 탭하면 다시 집어 올 수 있다.</p>
+      <p class="muted small">트레이의 글자 카드를 탭해 고른 뒤 빈칸을 탭하면 꽂힌다. 칸의 카드를 탭하면 다시 집어 올릴 수 있다.</p>
     </div>`;
   }
   function onWordCard(q, ci) {
@@ -1753,7 +1908,7 @@
             SFX.click(); refreshAnswerArea(q);
           } else {
             if (!ui.lunch.decoy.includes(id)) ui.lunch.decoy.push(id);
-            toast((cell.color === 'pink' ? '분홍' : '파랑') + '색 글자는 덫이다. 읽지 마라.');
+            toast((cell.color === 'pink' ? '분홍 ×' : '파랑 ×') + ' 표시 글자는 덫이다. 읽지 마라.');
             SFX.warn(); refreshAnswerArea(q);
           }
           return;
@@ -1814,7 +1969,7 @@
         <div class="card tight">
           <div class="row" style="justify-content:space-between">
             <span class="muted small">현재까지 진행</span>
-            <span class="small"><b style="color:var(--amber)">${solvedCount()} / ${totalQuestions()}</b> 문제 · 사용 힌트 <b style="color:var(--amber)">${state.hintsUsed}</b>개 · 남은 시간 <b style="color:var(--amber)">${fmtClock(state.pausedRemain != null ? state.pausedRemain : Math.max(0, state.timerEnd - Date.now()))}</b></span>
+            <span class="small"><b style="color:var(--amber)">${solvedCount()} / ${totalQuestions()}</b> 문제 · 사용 힌트 <b style="color:var(--amber)">${state.hintsUsed}</b>개 · 남은 시간 <b style="color:var(--amber)">${fmtClock(timerRemainMs())}</b></span>
           </div>
         </div>
       </div>`, true);
@@ -1836,6 +1991,7 @@
         <div class="video-stage vstage" id="unlockStage">
           <video id="unlockVideo" src="${u.video}" poster="${u.poster}" playsinline preload="auto"></video>
           <div class="vid-curtain" aria-hidden="true"></div>
+          <button class="video-skip" id="btnSkipUnlock" type="button" aria-label="영상 건너뛰기">건너뛰기 ⏭</button>
           <div class="video-sub"><span id="unlockSub"></span></div>
           <div class="video-top-title">
             <div class="v-kicker">${esc(u.kicker)}</div>
@@ -1850,7 +2006,7 @@
           </div>
         </div>
         <div class="video-actions">
-          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 다음 무대로 들어갑니다.</span>
+          <span class="muted small">영상이 끝나면 나타나는 <b>📂 버튼</b>을 눌러 다음 무대로 들어갑니다. <b>건너뛰기</b>로 바로 넘어갈 수 있고, 영상이 재생되는 동안에는 90분 타이머가 멈춥니다.</span>
           <div class="row">
             <button class="btn btn-sm" id="unmuteBtn2" type="button" hidden>🔊 소리 켜기</button>
           </div>
@@ -1861,7 +2017,9 @@
     const stage = $('#unlockStage');
     const endOv = $('#unlockEnd');
     const um = $('#unmuteBtn2');
+    const skipBtn = $('#btnSkipUnlock');
     const nextAfterVideo = () => {
+      resumeTimerAfterVideo();
       if (state.act < DATA.acts.length - 1) {
         state.act += 1; state.q = state.cleared[state.act]; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
         go('actIntro');
@@ -1872,27 +2030,40 @@
     };
     // 영상이 끝나도 자동 전환하지 않고 — 종료 버튼(📂)을 직접 눌러 다음 단계로
     // (자막은 u.lines 와 동기화 · 재생 시작/종료 시 커튼으로 페이드 인/아웃)
-    bindVideo(v, u.lines || [], () => { if (endOv) endOv.classList.add('show'); }, stage, $('#unlockSub'), um);
+    bindVideo(v, u.lines || [], () => { if (endOv) endOv.classList.add('show'); if (skipBtn) skipBtn.hidden = true; }, stage, $('#unlockSub'), um);
+    bindVideoTimer(v);
     if (um) um.addEventListener('click', () => { v.muted = false; um.hidden = true; v.play().catch(() => {}); });
+    if (skipBtn) skipBtn.addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} nextAfterVideo(); });
     $('#btnUnlockNext').addEventListener('click', () => { SFX.click(); try { v.pause(); } catch (e) {} nextAfterVideo(); });
     $('#btnUnlockReplay').addEventListener('click', () => {
-      SFX.click(); if (endOv) endOv.classList.remove('show');
+      SFX.click(); if (endOv) endOv.classList.remove('show'); if (skipBtn) skipBtn.hidden = false;
       if (stage) { stage.classList.remove('ended'); stage.classList.remove('playing'); void stage.offsetWidth; }
       try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
     });
   }
 
   /* ---------- Finale / certificate ---------- */
+  // 시간 계산을 한 곳으로 모은다 — 세 숫자가 서로 맞도록:
+  //   총 클리어 시간(타이머 기준, usedMs) = 90:00 − 남은 시간(remainMs)
+  //   실제 경과(wallMs) = 시작 ~ 종료(영상 시청으로 타이머가 멈춘 시간 extraMs 포함)
   function computeResult() {
     const ended = state.endedAt || Date.now();
-    const elapsedMs = Math.max(0, ended - (state.startAt || ended));
-    const mins = elapsedMs / 60000;
+    const wallMs = Math.max(0, ended - (state.startAt || ended));
+    const totalSec = META.durationMin * 60;
+    const timerOn = !!(state.started && state.timerEnd != null);
+    // 초 단위로 먼저 맞춘 뒤 표시한다 — 초 단위 버림 때문에 ‘총 클리어 + 남은 시간 = 90:00’이 1초 어긋나지 않게
+    const remainSec = Math.max(0, Math.min(totalSec, Math.floor(timerRemainMs(ended) / 1000)));
+    const usedSec = timerOn ? totalSec - remainSec : Math.min(totalSec, Math.floor(wallMs / 1000));
+    const remainMs = timerOn ? remainSec * 1000 : Math.max(0, totalSec - usedSec) * 1000;
+    const usedMs = usedSec * 1000;
+    const extraMs = Math.max(0, wallMs - usedMs);
+    const mins = usedMs / 60000;
     const hints = state.hintsUsed;
     let grade = DATA.grades[DATA.grades.length - 1];
     if (hints <= 3 && mins <= 65) grade = DATA.grades[0];
     else if (hints <= 6 && mins <= 80) grade = DATA.grades[1];
     else if (hints <= 10) grade = DATA.grades[2];
-    return { elapsedMs, hints, grade, ended };
+    return { elapsedMs: usedMs, usedMs, wallMs, remainMs, extraMs, hints, grade, ended };
   }
 
   function dateText(ts) {
@@ -1907,18 +2078,20 @@
       <div class="cert" id="certCard">
         <div class="cert-top"><span>◆ CLEAR CERTIFICATE</span><span>${esc(META.school)} · ${esc(META.gradeName)}</span></div>
         <h2>사라진 선생님과 세 개의 봉인<br><span class="muted" style="font-size:.62em; font-weight:600">— 클리어 인증서 —</span></h2>
-        <div class="cert-name">${esc(st.name || '수사관')}<small>${esc(st.no || '')}${st.no ? ' · ' : ''}중학교 3학년</small></div>
+        <div class="cert-name">${esc(st.name || '수사관')}</div>
+        <div class="cert-meta"><span class="cert-no">학번 ${esc(st.no || '—')}</span><span class="cert-meta-sep" aria-hidden="true">|</span><span class="cert-school">${esc(META.school)} ${esc(META.gradeName)}</span></div>
         <div class="cert-grid">
-          <div class="cert-cell"><div class="k">총 클리어 시간</div><div class="v">${esc(fmtElapsed(r.elapsedMs))}</div></div>
+          <div class="cert-cell"><div class="k">총 클리어 시간</div><div class="v">${esc(fmtElapsed(r.usedMs))}</div></div>
+          <div class="cert-cell"><div class="k">남은 시간</div><div class="v">${esc(fmtClock(r.remainMs))}</div></div>
           <div class="cert-cell"><div class="k">사용 힌트</div><div class="v">${r.hints}개</div></div>
           <div class="cert-cell"><div class="k">푼 단서</div><div class="v">${solvedCount()} / ${totalQuestions()}</div></div>
-          <div class="grade-badge" style="grid-column:span 3">
+          <div class="grade-badge" style="grid-column:span 2">
             <div class="g">${esc(r.grade.code)}</div>
             <div class="gn">${esc(r.grade.name)}</div>
           </div>
         </div>
         <div class="cert-foot">
-          <div class="muted small">완료일 ${esc(dateText(r.ended))}<br>세 개의 봉인을 모두 해제하고 선생님을 찾아냈다.</div>
+          <div class="muted small">완료일 ${esc(dateText(r.ended))}<br>세 개의 봉인을 모두 해제하고 선생님을 찾아냈다.<br><span class="cert-elapsed">실제 경과 ${esc(fmtElapsed(r.wallMs))} · 총 클리어 ${esc(fmtElapsed(r.usedMs))} + 남은 시간 ${esc(fmtClock(r.remainMs))} = 90:00${r.extraMs > 30000 ? ' (영상 시청 등으로 타이머가 멈춘 시간 ' + esc(fmtElapsed(r.extraMs)) + ' 별도)' : ''}</span></div>
           <div class="cert-stamp"><b>운양중</b><span>사회과</span><span>인증</span></div>
         </div>
       </div>`;
@@ -1985,26 +2158,29 @@
       x.fillStyle = '#c3cad9'; x.font = '600 30px Pretendard, sans-serif';
       x.fillText('— 클리어 인증서 —', W / 2, 335);
 
-      // 이름
+      // 이름 · 학번 (이름과 학번이 붙어 보이지 않게 줄을 나눈다)
       x.fillStyle = '#e8b455'; x.font = '900 104px Pretendard, sans-serif';
-      x.fillText(state.student.name || '수사관', W / 2, 510);
+      x.fillText(state.student.name || '수사관', W / 2, 500);
       x.fillStyle = '#9aa6bc'; x.font = '600 32px Pretendard, sans-serif';
-      x.fillText((state.student.no ? state.student.no + ' · ' : '') + '중학교 3학년', W / 2, 566);
+      x.fillText('학번 ' + (state.student.no || '—') + '  |  ' + META.school + ' ' + META.gradeName, W / 2, 560);
+      x.strokeStyle = 'rgba(232,180,85,.35)'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(W / 2 - 300, 590); x.lineTo(W / 2 + 300, 590); x.stroke();
 
-      // 3칸
+      // 4칸 (총 클리어 시간 + 남은 시간 = 90:00)
       const cells = [
-        ['총 클리어 시간', fmtElapsed(r.elapsedMs)],
+        ['총 클리어 시간', fmtElapsed(r.usedMs)],
+        ['남은 시간', fmtClock(r.remainMs)],
         ['사용 힌트', r.hints + '개'],
         ['푼 단서', solvedCount() + ' / ' + totalQuestions()]
       ];
-      const cw = 320, gap = 24, x0 = (W - (cw * 3 + gap * 2)) / 2;
+      const cw = 252, gap = 18, x0 = (W - (cw * 4 + gap * 3)) / 2;
       cells.forEach((cell, i) => {
         const cx = x0 + i * (cw + gap);
         x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx, 640, cw, 150);
         x.strokeStyle = 'rgba(232,180,85,.35)'; x.lineWidth = 2; x.strokeRect(cx, 640, cw, 150);
         x.fillStyle = '#9aa6bc'; x.font = '700 22px Pretendard, sans-serif';
         x.fillText(cell[0], cx + cw / 2, 690);
-        x.fillStyle = '#f1f4fa'; x.font = '800 40px Pretendard, sans-serif';
+        x.fillStyle = '#f1f4fa'; x.font = '800 32px Pretendard, sans-serif';
         x.fillText(cell[1], cx + cw / 2, 752);
       });
       // 등급
@@ -2120,15 +2296,16 @@
 
   function showTimeUpModal() {
     SFX.wrong();
+    const teacherBtn = (TEACHER_QUERY || teacherUnlocked) ? '<button class="btn" id="tuTeacher" type="button">교사 메뉴 (시간 연장)</button>' : '';
     const root = openModal(`
       <div class="modal-head"><h3>⏱ 90분 종료</h3></div>
       <p class="dim">수사 시간 90분이 모두 지났다. 선생님이 기다리고 있다. 지금까지의 기록은 그대로 남아 있다.</p>
       <div class="modal-actions">
         <button class="btn btn-primary" id="tuContinue" type="button">계속 진행하기</button>
-        <button class="btn" id="tuTeacher" type="button">교사 메뉴 (시간 연장)</button>
+        ${teacherBtn}
       </div>`);
     $('#tuContinue').addEventListener('click', closeModal);
-    $('#tuTeacher').addEventListener('click', () => { closeModal(); requestTeacherPanel(); });
+    const tt = $('#tuTeacher'); if (tt) tt.addEventListener('click', () => { closeModal(); requestTeacherPanel(); });
   }
 
   /* ============================================================
@@ -2276,7 +2453,7 @@
   }
 
   function openTeacherPanel() {
-    const remain = state.pausedRemain != null ? state.pausedRemain : (state.started && state.timerEnd ? Math.max(0, state.timerEnd - Date.now()) : META.durationMin * 60000);
+    const remain = timerRemainMs();
     const curQ = state.phase === 'question' && !ui.solved ? currentQ() : null;
     const curCd = curQ ? Math.ceil(hintRemainMs(curQ) / 1000) : 0;
     const actsHtml = DATA.acts.map((act, ai) => `
@@ -2308,8 +2485,8 @@
           <button class="btn btn-sm btn-danger" id="tpWipe" type="button">전체 초기화</button>
         </div>
         <div class="row" style="margin-top:10px">
-          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 5분 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
-          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 5분 리셋</button>
+          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 2분·오답 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
+          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 2분 리셋</button>
           <span class="small muted" style="align-self:center">힌트 해금까지 <b style="color:var(--amber); font-size:16px" id="tpHintStat">${curQ ? (curCd > 0 ? curCd + '초' : '열림') : '문제 화면 아님'}</b>${state.hintInstant ? ' · 전체 즉시 열기 ON' : ''}</span>
         </div>
       </div>
@@ -2322,7 +2499,7 @@
     $('#tpClose').addEventListener('click', closeModal);
     $('#tpReset90').addEventListener('click', () => {
       state.started = true; if (!state.startAt) state.startAt = Date.now();
-      state.timerEnd = Date.now() + META.durationMin * 60000; state.pausedRemain = null; state.timeUpShown = false;
+      state.timerEnd = Date.now() + META.durationMin * 60000; state.pausedRemain = null; state.pausedBy = null; state.videoPaused = false; state.timeUpShown = false;
       save(); toast('타이머를 90:00으로 리셋했습니다.'); openTeacherPanel();
     });
     $('#tpAdd10').addEventListener('click', () => {
@@ -2332,8 +2509,8 @@
     });
     $('#tpPause').addEventListener('click', () => {
       if (!state.started) { toast('먼저 학생이 수사를 시작해야 합니다.'); return; }
-      if (state.pausedRemain != null) { state.timerEnd = Date.now() + state.pausedRemain; state.pausedRemain = null; }
-      else { state.pausedRemain = Math.max(0, state.timerEnd - Date.now()); }
+      if (state.pausedRemain != null) { state.timerEnd = Date.now() + state.pausedRemain; state.pausedRemain = null; state.pausedBy = null; state.videoPaused = false; }
+      else { state.pausedRemain = Math.max(0, state.timerEnd - Date.now()); state.pausedBy = 'teacher'; }
       save(); openTeacherPanel();
     });
     $('#tpWipe').addEventListener('click', () => {
@@ -2351,7 +2528,7 @@
     // 힌트 즉시 열기(전체) 토글 · 현재 문제 5분 타이머 리셋 (교사용 시간 검증)
     $('#tpHintInstant').addEventListener('click', () => {
       state.hintInstant = !state.hintInstant; save();
-      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 5분 없이 버튼이 보입니다.' : '힌트 5분 잠금 복원 — 문제 진입 후 5분 뒤 열립니다.');
+      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 2분을 기다리지 않고 버튼이 보입니다.' : '힌트 잠금 복원 — 문제 진입 후 2분이 지나거나 오답 3회 시 열립니다.');
       openTeacherPanel();
       if (state.phase === 'question' && !ui.solved) render();
     });
@@ -2362,8 +2539,10 @@
       if (!state.hintReady) state.hintReady = {};
       state.hintReady[q.id] = false;
       state.qEnter[q.id] = Date.now();
+      if (state.wrong) state.wrong[q.id] = 0;
+      if (state.hintAt) state.hintAt[q.id] = 0;
       save(); closeModal(); render();
-      toast('현재 문제의 힌트 타이머를 5분으로 다시 시작했습니다.');
+      toast('현재 문제의 힌트 타이머를 2분으로 다시 시작했습니다.');
     });
     const jumpQ = (a, qi, forceHint) => {
       const qid = DATA.acts[a].questions[qi].id;
@@ -2491,6 +2670,26 @@
     updateHintTimer();
   }, 250);
 
+  // 새로고침/재진입 이어하기: 이미 해결한 단계 다음의 ‘다음 미해결 문제’로 바로 이동한다.
+  // 학번·이름, 진행도(cleared), 남은 시간(timerEnd/pausedRemain)은 저장된 상태 그대로 유지된다.
+  function resumeNormalize() {
+    if (!state.started) return;
+    if (!DATA.acts[state.act]) { state.act = 0; state.q = 0; }
+    const act = DATA.acts[state.act];
+    const done = Math.max(0, Math.min(state.cleared[state.act] || 0, act.questions.length));
+    if (state.phase === 'question') {
+      if (state.q < done) state.q = done;                 // 이미 푼 문제를 지나 다음 미해결 문제로
+      if (state.q >= act.questions.length) {              // 이 ACT의 마지막 문제까지 풀었다면 결과 화면으로
+        state.q = act.questions.length - 1;
+        state.phase = 'actClear';
+      }
+      ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
+    } else if (state.phase === 'actClear' || state.phase === 'unlockVideo') {
+      if (done < act.questions.length) { state.q = done; state.phase = 'question'; }
+      ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
+    }
+  }
+
   // 시작
   (function init() {
     const qp = new URLSearchParams(location.search);
@@ -2503,6 +2702,7 @@
     const saved = loadState();
     if (saved) state = saved;
     if (!state.phase) state.phase = 'landing';
+    resumeNormalize();
     render();
   })();
 

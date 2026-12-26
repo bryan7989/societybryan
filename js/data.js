@@ -127,7 +127,7 @@ window.ESCAPE_DATA = {
    {
     "no": "03",
     "title": "힌트 해금",
-    "text": "문제 진입 5분 후 힌트·영상 오픈"
+    "text": "2분 경과 또는 오답 3회면 힌트·영상 오픈"
    },
    {
     "no": "04",
@@ -242,7 +242,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a1q1_memo.webp",
-       "alt": "손바닥 위에 놓인 구겨진 메모지에 강홍이라고 적혀 있다",
+       "alt": "손바닥 위에 놓인 구겨진 메모지 — 두 글자가 적혀 있고, 순서를 뒤섞은 암호라는 표시가 있다",
        "caption": "증거물 A-1 · 강홍이라고 적힌 구겨진 메모"
       }
      ],
@@ -323,14 +323,14 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a1q3_alarm.webp",
-       "alt": "증거물 A-3: 오전 7:15, 12월 24일이 표시된 휴대폰 잠금 화면",
+       "alt": "증거물 A-3: 오전 알람과 날짜가 표시된 휴대폰 잠금 화면",
        "caption": "증거물 A-3 · 선생님의 휴대폰 잠금 화면"
       }
      ],
      "inputType": "dial",
      "placeholder": "4자리 다이얼",
      "hints": [
-      "지역성 = 자연환경·역사·문화가 어우러져 지역마다 다르게 나타나는 특성, 지리적 표시제 = 지역 특산품의 지명을 보호하는 제도."
+      "지역성은 자연환경·역사·문화가 어우러진 지역마다의 특성, 지리적 표시제는 지역 특산품의 지명을 보호하는 제도다. 이 뜻과 맞는 보기를 ①·②에서 각각 찾아라."
      ],
      "hint3": "WghjchrYYBvQw2NAFZUUipiRyOW22KaWaL/q7Ys9aHbfGMUQ1lPm5ejgU0Zvgiv9JygyncFZC3km/RmgCIu8rB3P89FmF6+yRnMyuvp9OWjmW1JqlovtFEHBaUgjHAE/jNkpi/qjVPCUI/+a7ai/B4xs3mjObU0DBEzi4EeOzet4ZjIXTDJfTw==",
      "hashes": [
@@ -362,33 +362,42 @@ window.ESCAPE_DATA = {
        ]
       }
      ],
-     "digits": 4
+     "digits": 4,
+     "partHashes": [
+      "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+     ]
     },
     {
      "id": "a1q4",
      "title": "한여름의 크리스마스",
-     "prompt": "익명 계정의 게시물과 후보 지역 자료, 그리고 선생님이 보낸 메시지를 차례로 읽고, 선생님이 갇혀 있는 도시를 밝혀라. 12월인데 한여름 — 계절이 뒤집힌 곳이다.",
+     "prompt": "익명 계정의 게시물과 후보 지역 표, 선생님이 보낸 메시지를 차례로 읽고, 선생님이 갇혀 있는 도시를 밝혀라. 12월인데 한여름 — 계절이 뒤집힌 곳이다.\n① 게시물과 후보 지역 표는 ‘남반구’임을 확인하는 참고 자료다. 표의 (가)~(라)는 후보일 뿐 정답 도시가 아니다.\n② 선생님 메시지에 있는 이모티콘 세 개를 한국어 이름으로 읽고, 각각의 ‘첫 음절’만 차례로 이어 붙여라.\n③ 그렇게 만든 세 글자가 선생님이 갇혀 있는 도시 이름이다.",
      "clues": [
       {
        "img": "assets/img/a1q4_sns.webp",
-       "alt": "증거물 A-4: 12월 24일 해변 서핑 사진과 후보 지역별 낮 길이·기온 표",
+       "alt": "증거물 A-4: 12월 24일 해변 사진을 올린 익명 계정 게시물과, 후보 지역별 낮 길이·기온을 적은 표 — 표는 남반구를 가리는 참고 자료다",
        "caption": "증거물 A-4 · 익명 계정의 게시물과 후보 지역 자료"
       },
       {
        "img": "assets/img/a1q4_chat.webp",
-       "alt": "증거물 A-4 추가 메시지: CANDY · BURGER · RAMEN의 첫 음절을 이어 붙이라는 메시지",
+       "alt": "증거물 A-4 추가 메시지: 선생님이 보낸 채팅 — 도시 이름을 사탕·햄버거·라면 모양의 이모티콘 세 개로 숨겼으니 한국어로 읽어 첫 음절만 이어 붙이라고 한다",
        "caption": "증거물 A-4 · 선생님의 긴급 메시지"
       }
      ],
      "inputType": "text",
      "placeholder": "도시 이름",
      "hints": [
-      "12월에 해가 저녁 8시가 넘어야 진다? 표에서 ‘낮 길이’와 ‘기온’이 모두 맞는 곳은 남반구다."
+      "12월에 해가 저녁 8시가 넘어야 진다? 표에서 ‘낮 길이’와 ‘기온’이 모두 맞는 곳은 남반구다. 표의 도시는 남반구를 확인하는 참고 자료일 뿐, 정답 도시가 아니다."
      ],
-     "hint3": "g7il9PLTYbLwNdMPoPAZNXKeQJ+piGSfp+1OYecNg0JcoVyJtwDctYDdcWn6Yi3iQ/K2jgVKwU1zqm8JISzJpxqbVDx9K04uTyr+arz9N6oNWdLNoqRYLDzruxkjuP99hD2UYR+Ngbo=",
+     "hint3": "LHtHXSiE/rPkKdAT2/AZiqVX7mPB/1EPYjqH2RXlPf0q/RaIKwfovEQZhARTnq8uMusajzBewF9SZhUgfmHJOx2vXfAHJfrpFjNarcrsZypnMuFhbuhQc1vC628KLDMrqkINDkaUFn+z6KTQbZvD9Lmup/cRrVEugspJPO9SUd+gOSM=",
      "hashes": [
       "05a367111bcd3cb8cffa8b60381534ff578def4243710c46eee240d0113ae6b3",
       "d0bc5835c717795e3711d3503dc47a13c9d1bbbd2f7874674379d2692231dbaa"
+     ],
+     "wrong": [
+      "표에 적힌 도시 이름(런던·시드니·싱가포르·도쿄)은 정답이 아니다. 표는 남반구인지 확인하는 참고 자료일 뿐이다.",
+      "정답 도시의 이름은 선생님 메시지의 이모티콘 세 개에 숨어 있다. 한국어 이름으로 읽고 각각의 첫 음절만 이어 붙여라.",
+      "이모티콘 세 개를 읽을 때 단어 전체가 아니라 ‘첫 글자’만 딴다. 남반구에 있는 나라 호주의 수도가 세 글자다."
      ]
     },
     {
@@ -398,7 +407,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a1q5_flight.webp",
-       "alt": "증거물 A-5: 시드니 22:00 출발, 비행 10시간, 시드니는 한국보다 2시간 빠르다는 탑승권과 세계 표준시 메모",
+       "alt": "증거물 A-5: 출발지·출발 시각·비행시간·시차가 적힌 탑승권과 세계 표준시 메모",
        "caption": "증거물 A-5 · 탑승권과 세계 표준시"
       }
      ],
@@ -425,7 +434,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a1q6_letter.webp",
-       "alt": "증거물 A-6: Save me 편지와 붉은 점 ①중국 ②인도 ③사우디아라비아가 찍힌 세계 지도, 국가번호 표",
+       "alt": "증거물 A-6: ‘Save me’ 편지와 붉은 점 ①·②·③이 찍힌 세계 지도, 국가번호 표 — 점이 가리키는 세 나라의 국가번호를 이어 붙이라 한다",
        "caption": "증거물 A-6 · 편지와 국가번호 표"
       }
      ],
@@ -447,18 +456,18 @@ window.ESCAPE_DATA = {
     {
      "id": "a1q7",
      "title": "NIGHTWATCH 1면",
-     "prompt": "교무실 책상 위 신문 1면. 제호에서 ‘색다른’ 글자 4개를 찾아라. 오늘의 운세를 따르면 네 자리 코드가 보인다. 아래 암호 보드의 글자 타일을 차례로 눌러 코드를 완성하라.",
+     "prompt": "교무실 책상 위 신문 1면. 제호에서 붉게 인쇄되고 밑줄이 그어진 ‘색다른’ 글자 4개를 찾아라. 오늘의 운세를 따르면 네 자리 코드가 보인다. 아래 암호 보드의 글자 타일을 차례로 눌러 코드를 완성하라.",
      "clues": [
       {
        "img": "assets/img/a1q7_newspaper.webp",
-       "alt": "증거물 A-7: 제호 NIGHTWATCH의 I·G·W·C가 붉게 인쇄된 신문 1면과 '항상 뒤를 조심하시오' 운세란",
+       "alt": "증거물 A-7: NIGHTWATCH 제호가 큰 활자로 인쇄된 신문 1면 — 제호의 일부 글자는 붉게 인쇄되고 밑줄이 그어져 있으며, 오른쪽 아래 운세란에 읽는 방향을 알려 주는 문장이 있다",
        "caption": "증거물 A-7 · NIGHTWATCH 1면"
       }
      ],
      "inputType": "cipher",
      "placeholder": "4자리 코드",
      "hints": [
-      "제호 NIGHTWATCH의 글자 중 네 개만 붉은색이다. 공백 없이 알파벳만 1부터 세어 보라."
+      "제호 NIGHTWATCH의 글자 중 붉게 인쇄되고 밑줄이 그어진 글자가 네 개다. 공백 없이 알파벳만 1부터 세어 보라."
      ],
      "hint3": "t6sPyGd7AiyVtevirRa/liGIJU5k/QYT5Ggwh7aK99/tgLF8bntUJ3fOOBuBeRacQWd4KRWEs0JzngHaYWorru2YTA0RNhWvmX3PJ4jLCjrb3a0gxV9nbdlxBaD0w9C7w6qhfTsTSTN59MSJt6TnDTR1C/XgplqrFC69Fi/yXQ==",
      "hashes": [
@@ -627,7 +636,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a2q1_exchange.webp",
-       "alt": "증거물 B-1: 원/달러 환율이 1,200원에서 1,400원으로 오른 외환 전광판과 네 사례가 적힌 납치범의 외환 메모(유리한 사람 = 1, 불리한 사람 = 2)",
+       "alt": "증거물 B-1: 원/달러 환율이 표시된 외환 전광판과 사례 ①~④가 적힌 납치범의 외환 메모",
        "caption": "증거물 B-1 · 제보자 토미의 외환 전광판 기록과 메모"
       }
      ],
@@ -678,7 +687,13 @@ window.ESCAPE_DATA = {
        ]
       }
      ],
-     "digits": 4
+     "digits": 4,
+     "partHashes": [
+      "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+     ]
     },
     {
      "id": "a2q2",
@@ -687,7 +702,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a2q2_fx_receipt.webp",
-       "alt": "증거물 B-2: 달러·엔화 지폐와 계산기가 놓인 책상 위 납치범의 환전 영수증 두 장 — 미화 200달러는 1달러 1,350원, 일본 엔화 10,000엔은 100엔당 900원으로 환전",
+       "alt": "증거물 B-2: 달러·엔화 지폐와 계산기가 놓인 책상 위 납치범의 환전 영수증 두 장 — 원화 지급액 칸이 지워져 있다",
        "caption": "증거물 B-2 · 납치범의 환전 영수증 두 장"
       }
      ],
@@ -712,7 +727,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a2q3_guadalupe.webp",
-       "alt": "증거물 B-3: 별이 수놓인 초록 망토와 초승달 위에 선 과달루페의 성모상",
+       "alt": "증거물 B-3: 어두운 피부에 별이 수놓인 초록 망토를 두르고 초승달 위에 선 성모상",
        "caption": "증거물 B-3 · 미술실 전자칠판에 걸린 ‘과달루페의 성모’"
       }
      ],
@@ -731,18 +746,18 @@ window.ESCAPE_DATA = {
     {
      "id": "a2q4",
      "title": "수요일은 다 먹는 날!",
-     "prompt": "납치범이 학교 급식실에 심어 둔 위장 암호. 노트북 암호 메모의 규칙대로, 아래 인터랙티브 급식표에서 노랑·초록으로 칠한 글자만 골라 읽고, 숫자로 바꿔 다이얼에 맞춰라.",
+     "prompt": "납치범이 학교 급식실에 심어 둔 위장 암호. 노트북 암호 메모의 규칙대로, 아래 인터랙티브 급식표에서 노랑 ●·초록 ▲로 표시한 글자만 골라 읽고, 숫자로 바꿔 다이얼에 맞춰라. 분홍·파랑 × 표시는 덫이다.",
      "clues": [
       {
        "img": "assets/img/a2q4_lunch.webp",
-       "alt": "증거물 B-4: 월요일부터 금요일까지 주간 급식표(일부 글자에 노랑·초록·분홍·파랑 표시)와 노트북 암호 메모",
+       "alt": "증거물 B-4: 월요일부터 금요일까지 주간 급식표 — 일부 글자에 노랑 ●·초록 ▲(읽을 글자)와 분홍 ×·파랑 ×(덫) 표시가 있고, 오른쪽에 노트북 암호 메모가 붙어 있다",
        "caption": "증거물 B-4 · 주간 급식표와 노트북 암호 메모"
       }
      ],
      "inputType": "lunch",
      "placeholder": "4자리 숫자",
      "hints": [
-      "타코=노랑, 과카몰리=초록. 급식표에서 노랑·초록 글자만 찾아라. 분홍·파랑은 덫이다."
+      "메모의 범례: 노랑 ●=타코, 초록 ▲=과카몰리. 급식표에서 노랑 ●·초록 ▲ 표시가 붙은 글자만 찾아라. 분홍 ×·파랑 ×는 덫이다."
      ],
      "hint3": "j+ezt3tfya6tYKexLKuplF7K/YHLBe7Ze0sTuhX67bUyun4/wapDqEd0gjRyAi202GMM+aUbMEapkSIp/+Lpgr57vGv7xGlkzHVLYbXpObM+I4HAH+QWAPXbwZ3xoebf9tw9+GSHuyxBRw+uxqmnLqbDhT3VhUQ2raquIoNZ35kco3cWmw==",
      "hashes": [
@@ -890,7 +905,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a2q5_cusco.webp",
-       "alt": "증거물 B-5: 쿠스코 해발 3,400m, 낮 20℃·자외선 매우 높음, 새벽 1℃, 일교차 15℃ 이상이라는 기후 자료와 은신처 장비 메모",
+       "alt": "증거물 B-5: 해발 고도·낮과 새벽의 기온·자외선·일교차를 적은 고산 지역 기후 자료와 은신처 장비 메모",
        "caption": "증거물 B-5 · 쿠스코 기후 자료와 은신처 장비 메모"
       }
      ],
@@ -1036,7 +1051,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a3q1_map.webp",
-       "alt": "증거물 C-1: 어두운 칸들 사이로 밝은 칸들이 알파벳 세 글자를 이루는 건물 안내도",
+       "alt": "증거물 C-1: 어두운 칸과 밝은 칸이 뒤섞인 건물 안내도 — 밝은 칸의 배치를 유심히 보라",
        "caption": "증거물 C-1 · 운양중학교 건물 안내도"
       }
      ],
@@ -1057,18 +1072,18 @@ window.ESCAPE_DATA = {
     {
      "id": "a3q2",
      "title": "빙글뱅글",
-     "prompt": "도서관에 숨겨진 쪽지와 오세아니아 기후 설명, 여섯 구역의 기후 도식을 대조해 범인이 열쇠를 숨긴 구역을 찾아라.",
+     "prompt": "도서관에 숨겨진 쪽지와 오세아니아 기후 설명, 여섯 구역의 기후 도식을 대조해 범인이 열쇠를 숨긴 구역을 찾아라. 각 도식의 네 칸은 색·무늬·글자 세 가지로 기후를 나타내니 범례와 함께 읽어라.",
      "clues": [
       {
        "img": "assets/img/a3q2_climate.webp",
-       "alt": "증거물 C-2: 도서관 여섯 구역에 붙은 원형 기후 도식과 색 범례",
+       "alt": "증거물 C-2: 도서관 여섯 구역에 붙은 원형 기후 도식 — 각 칸이 색·무늬·글자로 기후를 나타내고 아래에 범례가 있다",
        "caption": "증거물 C-2 · 도서관 배치도와 기후 도식"
       }
      ],
      "inputType": "text",
      "placeholder": "구역 이름",
      "hints": [
-      "온대 기후 = 사계절 뚜렷(계절 칸 보라) + 여름 덥고(빨강) + 겨울 춥고(하늘) + 비 많음(파랑)."
+      "온대 기후 = 오른아래 ‘사계절 뚜렷’(동심원 무늬) + 왼위 여름 ‘더움’(빗금) + 오른위 겨울 ‘추움’(격자) + 왼아래 비 ‘많음’. 범례의 무늬·글자와 대조하라. ‘여름: 온화’는 ‘더움’과 다르다."
      ],
      "hint3": "84/b+8AK5z+7TXMXvbMJ/+swFocOra5NRU+6mr6HFQJL5F4K6XhCcH0mLAE9GGHTEscsXQNH+lFbGAoy5anK01o4Ao6qqBltfkd6t6VICAWs",
      "hashes": [
@@ -1078,11 +1093,11 @@ window.ESCAPE_DATA = {
     {
      "id": "a3q3",
      "title": "비밀 문을 열어라!",
-     "prompt": "잠긴 비밀 문 옆 안내문. ‘정식 영문 명칭의 머리글자 4자’를 키패드에 입력하라.",
+     "prompt": "잠긴 비밀 문 옆 안내문. ‘정식 영문 명칭의 머리글자 4자’를 문 옆 전자 자물쇠의 영문 자판에 입력하라.",
      "clues": [
       {
        "img": "assets/img/a3q3_poster.webp",
-       "alt": "증거물 C-3: 15개국 경제 블록 출범 기사(정식 명칭 Regional Comprehensive Economic Partnership)와 영문 4글자 키패드",
+       "alt": "증거물 C-3: 15개국 경제 블록 출범을 다룬 속보 포스터와 영문 알파벳 자판이 달린 전자 자물쇠 — 정식 영문 명칭의 머리글자 4자를 입력하라는 안내문",
        "caption": "증거물 C-3 · 경제 속보와 비밀 문 전자 자물쇠"
       }
      ],
@@ -1103,14 +1118,14 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a3q4_search.webp",
-       "alt": "증거물 C-4: 관리자 암호 4자리를 요구하는 도서관 자료 검색 시스템 화면",
+       "alt": "증거물 C-4: 관리자 암호를 요구하는 도서관 자료 검색 시스템 화면",
        "caption": "증거물 C-4 · 도서관 자료 검색 시스템"
       }
      ],
      "inputType": "dial",
      "placeholder": "다이얼",
      "hints": [
-      "오세아니아 국가: 피지·사모아·키리바시·뉴질랜드. 쿠바는 카리브해(아메리카)에 있다."
+      "오세아니아 국가는 태평양의 섬나라들과 뉴질랜드다. Q1의 다섯 보기 중 카리브해(아메리카)에 있는 나라가 오세아니아가 아니다."
      ],
      "hint3": "UJyIPVu8NZUDD4eD04nogiA2//rPllU5FhM8k8epBQm1DuQ7/4N/Hw139EA6LuT4xOZi0fJ6W1jofwBlV/J1Lxb5G5t38xQj2Q2E5IDW5r+mmXvpp8w=",
      "hashes": [
@@ -1166,7 +1181,13 @@ window.ESCAPE_DATA = {
        ]
       }
      ],
-     "digits": 4
+     "digits": 4,
+     "partHashes": [
+      "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d",
+      "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+     ]
     },
     {
      "id": "a3q5",
@@ -1175,7 +1196,7 @@ window.ESCAPE_DATA = {
      "clues": [
       {
        "img": "assets/img/a3q5_note.webp",
-       "alt": "증거물 C-5: 뉴기니섬 동쪽 절반 국가 설명이 담긴 책 페이지와 초성 ㅍ·ㅌ·ㅁ·ㄹ·ㅈ·ㅂ 및 모음 조각이 적힌 쪽지",
+       "alt": "증거물 C-5: 뉴기니섬 동쪽 절반의 국가를 설명한 책 페이지와 자음·모음 조각이 적힌 쪽지",
        "caption": "증거물 C-5 · 책 페이지와 쪽지"
       }
      ],
