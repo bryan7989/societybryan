@@ -397,7 +397,7 @@ window.ESCAPE_DATA = {
     {
      "id": "a1q4",
      "title": "한여름의 크리스마스",
-     "prompt": "익명 계정의 게시물과 후보 지역 표, 선생님이 보낸 메시지를 차례로 읽고, 선생님이 갇혀 있는 도시를 밝혀라. 12월인데 한여름 — 계절이 뒤집힌 곳이다.\n① 게시물과 후보 지역 표는 ‘남반구’임을 확인하는 참고 자료다. 표의 (가)~(라)는 후보일 뿐 정답 도시가 아니다.\n② 선생님 메시지에 있는 이모티콘 세 개를 한국어 이름으로 읽고, 각각의 ‘첫 음절’만 차례로 이어 붙여라.\n③ 그렇게 만든 세 글자가 선생님이 갇혀 있는 도시 이름이다.",
+     "prompt": "익명 계정의 게시물과 후보 지역 표, 선생님이 보낸 메시지를 차례로 읽고, 선생님이 갇혀 있는 도시를 밝혀라. 12월인데 한여름 — 계절이 뒤집힌 곳이다.\n① 게시물과 후보 지역 표는 ‘남반구’임을 확인하는 참고 자료다. 표의 (가)~(라)는 후보일 뿐 정답 도시가 아니다.\n② 선생님 메시지에 있는 이모티콘 세 개를 영어 이름으로 읽고, 각각의 ‘첫 음절’만 차례로 이어 붙여라.\n③ 그렇게 만든 세 글자가 선생님이 갇혀 있는 도시 이름이다.",
      "clues": [
       {
        "img": "assets/img/a1q4_sns.webp",
@@ -406,7 +406,7 @@ window.ESCAPE_DATA = {
       },
       {
        "img": "assets/img/a1q4_chat.webp",
-       "alt": "증거물 A-4 추가 메시지: 선생님이 보낸 채팅 — 도시 이름을 사탕·햄버거·라면 모양의 이모티콘 세 개로 숨겼으니 한국어로 읽어 첫 음절만 이어 붙이라고 한다",
+       "alt": "증거물 A-4 추가 메시지: 선생님이 보낸 채팅 — 도시 이름을 사탕·햄버거·라면 모양의 이모티콘 세 개로 숨겼으니 영어로 읽어 첫 음절만 이어 붙이라고 한다",
        "caption": "증거물 A-4 · 선생님의 긴급 메시지"
       }
      ],
@@ -422,7 +422,7 @@ window.ESCAPE_DATA = {
      ],
      "wrong": [
       "표에 적힌 도시 이름(런던·시드니·싱가포르·도쿄)은 정답이 아니다. 표는 남반구인지 확인하는 참고 자료일 뿐이다.",
-      "정답 도시의 이름은 선생님 메시지의 이모티콘 세 개에 숨어 있다. 한국어 이름으로 읽고 각각의 첫 음절만 이어 붙여라.",
+      "정답 도시의 이름은 선생님 메시지의 이모티콘 세 개에 숨어 있다. 영어 이름으로 읽고 각각의 첫 음절만 이어 붙여라.",
       "이모티콘 세 개를 읽을 때 단어 전체가 아니라 ‘첫 글자’만 딴다. 남반구에 있는 나라 호주의 수도가 세 글자다."
      ]
     },
@@ -469,8 +469,8 @@ window.ESCAPE_DATA = {
          "y": 24.25,
          "img": "assets/img/a1q6_spot1.webp",
          "title": "지점 ①",
-         "text": "동아시아 동쪽 대륙에 자리한 나라. 산능선을 따라 수천 km 이어진 거대한 성벽과 오랜 황실 유적이 남아 있다.",
-         "alt": "지점 ① 확대 사진: 산능선을 따라 길게 이어진 거대한 성벽과 망루, 해 질 녘의 능선"
+         "text": "지점 ① · 백미러에 스친 산능선의 흔적. 동아시아 동쪽의 거대한 대륙 국가로, 오랜 황실 역사와 수천 km에 달하는 방어 유적이 남아 있다.",
+         "alt": "지점 ① 확대 사진: 빗방울이 맺힌 자동차 사이드 미러에 희미하게 비친, 안개 낀 산능선을 따라 구불구불 이어진 오래된 성벽의 작은 윤곽"
         },
         {
          "n": "②",
@@ -478,8 +478,8 @@ window.ESCAPE_DATA = {
          "y": 27.72,
          "img": "assets/img/a1q6_spot2.webp",
          "title": "지점 ②",
-         "text": "인도양 북쪽의 큰 삼각형 반도 국가. 하얀 대리석으로 지어진 영묘와 거대한 강 유역의 고대 문명으로 유명하다.",
-         "alt": "지점 ② 확대 사진: 하얀 대리석 돔과 첨탑이 있는 영묘, 그 앞으로 길게 이어진 반사 연못"
+         "text": "지점 ② · 새벽 창밖으로 스친 희미한 하얀 돔. 인도양 북쪽의 큰 삼각형 반도 국가로, 거대한 강 유역의 고대 문명과 영묘 건축으로 알려져 있다.",
+         "alt": "지점 ② 확대 사진: 낡은 창가의 차가운 금속 컵과 먼지 낀 창틀, 그 너머 새벽 안개 속에 아주 흐릿하게 보이는 하얀 대리석 돔의 실루엣"
         },
         {
          "n": "③",
@@ -487,8 +487,8 @@ window.ESCAPE_DATA = {
          "y": 27.3,
          "img": "assets/img/a1q6_spot3.webp",
          "title": "지점 ③",
-         "text": "서아시아의 넓은 반도를 차지하는 나라. 끝없는 붉은 사막 위에 초고층 빌딩과 이슬람 성지가 공존한다.",
-         "alt": "지점 ③ 확대 사진: 사막 도시 한가운데 우뚝 선 아치형 초고층 빌딩과 밤의 도시 불빛"
+         "text": "지점 ③ · 찢어진 사진 조각에 남은 붉은 모래와 탑의 끝. 서아시아의 넓은 반도를 차지한 나라로, 끝없는 사막 아래 자원과 종교적 성지가 공존한다.",
+         "alt": "지점 ③ 확대 사진: 어두운 나무 책상 위에 놓인 찢어진 낡은 인화 사진 조각 — 끝없는 붉은 모래 사막과 그 너머로 솟은 현대적 초고층 타워의 끝부분"
         }
        ]
       }
@@ -498,7 +498,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "①은 아시아 대륙 동쪽, ②는 인도양 북쪽의 큰 삼각형 반도, ③은 아라비아반도에 있다. 지도 위 붉은 점이나 아래 ‘지점 보기’ 버튼을 눌러 각 지점의 확대 사진과 지리 설명을 확인하라."
      ],
-     "hint3": "IyBzYHWR7BkPX3JbEc2PkDbK/P8j/RwQwK78B5DLOiu97VoxEho3ldzpdIlkzCxhcWoXuaYtBCHV1BVC6s6LnWM/s5UzTm9RerBkEEibtPzzRs53jRrK0eO9X16bLLOsCld6dQJTA2agU/lOsRIPctEfu9eLeC+nzmpq624P7wjmQ0uHK8syWcQN9LSVNpg2/7uvP3/7csUXr1vzqHn7rqBJeTPC2nI5Qd6hZ3+sgPKzAIn8mB7kGbvuWB3rh5hNzX2deN7gy78l69UFpz15jhVNbL2lpDzUwYSYSqKcqnvjJMy1SIJSQiu80OG8jFnf2LdQ81fbKQr9yksCNvL+sDgeze50jEzFDxkBGEnKUkShF1dYO9kR3Zv2ovNRyes8Pq+Qq79Z00Bb8Y67AtvyDinFLJXrGKLHLOnyHaJ8NW4BN5eM+ZFYKlBH5DiPB3+J+he1tRw=",
+     "hint3": "IyBzYHWR7B49XnJ+DMqUnDbA6P8k/xgQ/aYxf6qXTBMd63Yp3k8vBNvZeY5z3eAJTDJmqzIqNxUeoiv66+KHWs9dz6FE5Bf1Js5OQTKGIDeTW5E9t0Ki60dxLF3oa7b8v/e4DhIIYn4AUu9aekoCxx1DmpzXeW7X7xnrnMx6mTmxwNOIL/E0dsgN84WNMaILNN2nm375egltm/PylE39palJeDv+2moQQNaJZ3maij7CHAn7jSvjGZ8lODtdTOl1WX2Ua+Tny4Ppmv2HoR5gjhJVbL2HjD3q0YSeXr+cqnooesLV8NY7S3w7tFDM/Eqjo6PsPw/jfVXIotNVh7mlukFo9aMLvv7LGCTNaUF2VUKlF2t48L4oR1eMkmualPBIQp4MqqBlHiZGt/GHcmyOjkagMepuRv3ZZnmfcKUZQWKZN4C0NPZ1WiFUVD+DF7T65kLEnLZ/06EU8UkTk33JykoThB5QjN1g93LwsVebfVBHEPDMbt5Q5qq8nd5b9hwFTOg81vmZa9tJXx4fQRMsLihRD9orXzpckVEdaegHmX2fTEo+/1TZOlSCG7MwwYku",
      "hashes": [
       "83f1007390cfc1903d9ce5430f4e9d0953c6509a8167ea4bfc43cb9e8972a70f"
      ],
@@ -511,88 +511,71 @@ window.ESCAPE_DATA = {
     {
      "id": "a1q7",
      "title": "낡은 신문 1면",
-     "prompt": "교무실 책상 위의 낡은 신문 1면. 맨 위 영문 제호의 인쇄가 흐릿한 네 글자를 왼쪽부터 차례로 찾아, A~Z 영문 다이얼 자물쇠 네 개를 돌려 그 글자를 맞춰라. 빨간 색연필 동그라미와 오른쪽 아래 운세 문구도 유심히 보라.",
+     "prompt": "교무실 책상 위의 낡은 신문 1면. ‘세계의 공장’ 기사를 꼼꼼히 읽고 두 가지를 풀어라. ① 기사 내용을 바탕으로 아래 Q1·Q2의 알맞은 보기를 고르고, ② 기사 마지막 문장에 나오는 열차 번호(두 자리)를 찾아라. 4자리 숫자 다이얼을 Q1 정답 보기 번호(①~④) → Q2 정답 보기 번호 → 열차 번호 두 자리 순서로 맞춰라.",
      "clues": [
       {
        "img": "assets/img/a1q7_newspaper.webp",
-       "alt": "증거물 A-7: 영문 제호가 큰 활자로 인쇄된 낡은 신문 1면 — 제호의 일부 글자는 다른 글자보다 은은한 회색으로 흐릿하게 인쇄되어 있고, 빨간 색연필로 제호 왼쪽과 기사 왼쪽 위를 둘러싼 동그라미가 그어져 있으며, 오른쪽 아래에 한 줄 운세 문구가 있다",
-       "caption": "증거물 A-7 · 낡은 신문 1면 (빨간 색연필 동그라미)"
+       "alt": "증거물 A-7: ‘지구촌 경제신문’ 1면 — ‘세계의 공장이 흔들린다’ 제하 기사와 흑백 공장 사진. 중국 인건비 상승으로 생산 기지가 인도·베트남·동남아로 옮겨 가는 내용과 국제 분업·노동·환경 문제, 산업 공동화를 다룬 3문단 기사가 실려 있다",
+       "caption": "증거물 A-7 · 낡은 신문 1면 (‘세계의 공장’이 흔들린다)"
       }
      ],
-     "inputType": "letterdial",
-     "placeholder": "영문 4글자 다이얼",
+     "inputType": "dial",
+     "placeholder": "4자리 숫자",
      "hints": [
-      "신문 맨 위의 큰 영문 제호를 자세히 보라. 글자마다 인쇄 농도가 달라 유난히 흐릿하게 찍힌 글자가 네 개 섞여 있다. 왼쪽부터 차례로 찾아라."
+      "기사 1문단에서 기업들이 중국을 떠나는 원인(인건비·생산 비용)을, 3문단에서 공장이 떠난 지역의 일자리와 지역 경제가 어떻게 되는지 찾아라. 기사 마지막 문장의 열차 이름도 놓치지 말라."
      ],
-     "hint3": "sIUHz1ZDAiqNqerkhRGiku1FkVymtBW/aeM5r7ldM3dUqbWLrcnZKbuxOG/xbFblWgzqTqfNwmsjPWSXTTpLo5wtOXwKQV+I0ArXVBqlrERLu9IapegcBfnNBK70wsqbCDbf6uFIQuwR/h0f1cn3nfg5FoKHlyrdGI5vgYDgn4iudSNzJazSL+9gxljtYaKAX1UD7G6IyEB4q2UI73hDN/9Mln7aPHeE1bMSLYVla/X4nJbyaySd9aujmALQ6FsAgTvTL9mlxmw68Wk++vWYqTR86/SZg5t9Nnz8v690ig==",
+     "hint3": "DSxquXrbwEa12ZrE10yB6bhFLZDOvl3edbeF+ep8Q8kowZvTxPJd4u6oVBnFzFDGQg3Tdmu97McjBUmXdgKA6LKONmEDRmSzHXPSCkS1LENaqh9vumjXau5ZBK7EAnRa0XjpXi0zfphXwUZFwqFTx2tgdZHy/i+itOwEtDws7qn/ByUsaJ1O638anWZBSJHI2D9X+y82shlg++V4WhgXE58VkC96TheFhQ5KRbcy4ZuRrSo4MAvFiIMznxfEIxAzwnHSs9mf5K6sqsJ2iMjG/Sosmu05TljM+gbowdlDEYgTohm4fuF83I7g+PVsnbR2IjyREe1rPJIc1b31Yy6XDZDRobLlxsqdw95e+LzbF693T1EwuTo/ToELRA4CO/1v29Ui7EJv6Q5pE3LhTvk3OXRZ3K2kRvLr6JshP4LY84xo1Dg7TymZZJECzKHPBPTl04Ksvhpe0gHM",
      "hashes": [
-      "7b03e025253607e40380b2cbfc63ed023ad4b5c9ed8c62b00a3cb95c45e59e4b"
+      "ed0478973a6c233d4cba8a20af7c6a156599c88e5f6dfdd8ea10cdbf2c8c4cfd"
      ],
-     "digits": 4
+     "parts": [
+      {
+       "kind": "choice",
+       "label": "Q1 · 기사 속 사실",
+       "q": "이 기사에서 글로벌 기업들이 생산 기지를 다른 나라로 옮기는 주된 이유로 나온 것은?",
+       "options": [
+        "현지의 전통 문화를 배우기 위해",
+        "인건비 상승으로 생산 비용 부담이 커지자",
+        "선진국의 공장을 모두 없애기 위해",
+        "현지 노동자의 임금을 크게 올려 주려고"
+       ]
+      },
+      {
+       "kind": "choice",
+       "label": "Q2 · 사회문제 개념",
+       "q": "공장이 다른 나라로 옮겨 간 뒤, 원래 공장이 있던 지역에 나타나는 현상으로 가장 알맞은 것은?",
+       "options": [
+        "관광객이 늘어 지역 경제가 활기를 띤다.",
+        "공장이 늘어 일자리가 갑자기 많아진다.",
+        "일자리가 줄고 지역 경제가 침체되는 산업 공동화가 나타난다.",
+        "노동자의 임금이 낮아져 모두가 더 풍요로워진다."
+       ]
+      }
+     ],
+     "digits": 4,
+     "wrong": [
+      "기사 1문단에서 기업들이 중국을 떠나는 까닭을 다시 찾고, 3문단에서 공장이 떠난 지역에 나타나는 현상을 확인하라.",
+      "마지막 문장에 열차 번호가 있다. 다이얼은 Q1 정답 보기 번호 → Q2 정답 보기 번호 → 열차 번호 두 자리 순서다."
+     ],
+     "partHashes": [
+      "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+     ]
     },
     {
      "id": "a1q8",
-     "title": "낱말 퍼즐 함정",
-     "prompt": "납치범이 책상에 남긴 낱말 퍼즐 — ‘낱말 카드에서 뒤집고 남은 글자를 조합해 봐.’ 먼저 조각난 엽서 사진을 복원하고, 풀리면 26장의 글자 카드 중 빈칸에 꽂아 세 낱말을 완성한 뒤, 낱말에 쓰고 남은 카드 중 세 장을 골라 암호를 만들어라. 선생님의 메시지가 아니라 납치범의 함정이다.",
+     "title": "조각난 엽서",
+     "prompt": "교무실 책상 위에서 발견된 찢긴 엽서 사진. 납치범이 3×3으로 흩어 놓은 아홉 조각을, 두 조각을 차례로 눌러 자리를 바꾸며 원래 그림으로 복원하라. 엽서가 완성되면 다음 단서로 이동한다.",
      "clues": [],
-     "inputType": "wordcards",
+     "inputType": "jigsaw",
      "placeholder": "",
      "hints": [
-      "①은 세계에서 가장 큰 사막, ②는 아부자·라고스가 있는 나라, ③은 지중해 연안과 남아프리카 공화국 일대에 나타나는 기후다. 26장 카드 중 세 낱말에 필요한 글자만 골라 빈칸을 채우고, 낱말에 쓰고 남은 카드 중에서 암호 세 장을 찾아라."
+      "조각의 하늘·모래 색과 능선의 방향이 이어지는 곳을 먼저 찾아라. 위쪽 하늘 조각과 아래쪽 모래 조각을 가려낸 뒤, 맞닿는 경계가 자연스러운 짝부터 자리를 바꿔 보라."
      ],
-     "hint3": "xU37oXE4DktNSu1kjiiZx61pc98SE+0K8yJaY04j9csdwBgX/aeIqfWBXiOJx9vr2Cp1U2EXYtVMJYuKO/NWtM6TlXzgZxluIJh9idcYOOXHrYLXew8/GyxlGXp/xeGRtaLf34vhx0BlrtiDpnqKjS5TSknCYJCKRpE16dZJt9gRo+zwRKTbHX+O6MACcfGgy1PV13SdcAm7mD9jToh8IIfgyi1YPPVOKDdW7YsNG2tosUnJtPkSbogDVdYk/2lgCPUcEn/zvuj7hkr9wHTV0WaK+qq3rhQdLWCC7oBzvMPn7i1r+Jns0CMiKMGQvPvgmQ==",
+     "hint3": "y0vmbRkmTjtA8upltuTO9GYVepWEeIIWr58FKHdPqN1asTG9/YiqEfyaZO/461PsyC6+EH2jrqFgvUfACagNkn6TjXMsESTGIL1SieQM9JjqA06pVUxJOZplx9orsMkktYbfFPToY0dfpxPJg9KKrD6fMXhSZrO7iuAEiIl0ExN/noSGWi/bAE+J7MwKcceaylrdHDGQ5AiYhDhzbkMdAxfgzB2SYOEoXgni6qAp3usK6mi5DqFZf9S9Kbk6c25bETltJuHyh9T7kFLz",
      "hashes": [
-      "86b69b02eba66671db7c0d5df5bcda7934a5a137083ef835e7b33045e947a483"
+      "f6496a6b553453002885d120caa95019210e7f049d0644a9673f2fef9947029a"
      ],
-     "cards": [
-      "탕",
-      "사",
-      "대",
-      "리",
-      "지",
-      "나",
-      "이",
-      "하",
-      "라",
-      "라",
-      "온",
-      "마",
-      "아",
-      "헬",
-      "열",
-      "냉",
-      "오",
-      "시",
-      "스",
-      "인",
-      "구",
-      "도",
-      "국",
-      "경",
-      "분",
-      "쟁"
-     ],
-     "words": [
-      {
-       "label": "①",
-       "slots": 3,
-       "suffix": "사막",
-       "clue": "세계에서 가장 큰 사막. 아프리카 대륙을 북부 아프리카와 중·남부 아프리카로 구분하는 경계 역할을 한다."
-      },
-      {
-       "label": "②",
-       "slots": 5,
-       "suffix": "",
-       "clue": "아프리카의 인구 최대 국가. 주요 도시로 아부자, 라고스 등이 있다."
-      },
-      {
-       "label": "③",
-       "slots": 2,
-       "suffix": "기후",
-       "clue": "아프리카의 지중해 연안과 남아프리카 공화국 일대에 나타나는 기후이다."
-      }
-     ],
-     "codeSlots": 3,
      "jigsaw": {
       "img": "assets/img/a1q8_postcard.webp",
       "cols": 3,
@@ -615,19 +598,19 @@ window.ESCAPE_DATA = {
     {
      "id": "a1q9",
      "title": "미술관 미로 탈출",
-     "prompt": "암호명을 맞힌 수사반. 납치범이 미술관 수장고 쪽으로 사라졌다. 손전등은 현재 위치 주변 반경 2칸만 비추고, 지나간 길은 어렴풋이 남는다. 규칙 — 한 번에 한 칸씩만(2칸 이상 이동 금지), 벽 통과 금지. 봉인 열쇠 🔑 2개를 모두 모아야 도착점(미술관 🏛)이 열린다. 방향 버튼·화살표 키·칸 탭으로 출발점에서 열쇠 두 개를 찾아 미술관까지 통과하라.",
+     "prompt": "암호명을 맞힌 수사반. 납치범이 미술관 수장고 쪽으로 사라졌다. 손전등은 현재 위치 주변 반경 1칸(주변 3×3)만 비추고, 지나간 길은 어렴풋이 남는다. 규칙 — 한 번에 한 칸씩만(2칸 이상 이동 금지), 벽 통과 금지. 봉인 열쇠 🔑 2개를 모두 모아야 도착점(미술관 🏛)이 열린다. 방향 버튼·화살표 키·칸 탭으로 출발점에서 열쇠 두 개를 찾아 미술관까지 통과하라.",
      "clues": [],
      "inputType": "maze",
      "placeholder": "",
      "hints": [
-      "손전등은 현재 위치 주변 2칸만 비춘다. 갈림길에 이를 때마다 아직 가 보지 않은 길을 하나씩 밝혀 지도를 그려라. 열쇠 🔑는 막다른 길 끝에 숨어 있다 — 열쇠를 줍고 되돌아 나오며 다른 갈림길을 찾아라."
+      "손전등은 현재 위치 주변 1칸(3×3)만 비춘다. 갈림길에 이를 때마다 아직 가 보지 않은 길을 하나씩 밝혀 지도를 그려라. 열쇠 🔑는 막다른 길 끝에 숨어 있다 — 열쇠를 줍고 되돌아 나오며 다른 갈림길을 찾아라."
      ],
      "hint3": "RhK2FZ3aUUcD79FS/j7AjgYeTwLIzmoXv1tpK0xAE3eOd9g6/o9XFFmTiaqU2JBr+f6gTcTU54vRIIRu9IItGBfj0+rUNrYJlJMY4Un6ofiwptfNjldR8yljwxPQptUkIqsKTzNzrwPW7EmnXnlQhlMR5j5VrOu2BzOTthSEcMXozspTZs9nsW6BmxqTLt4krNifFc9+MANqocQIu1Ydh1Rp5OHVJNKeMcaAOkyQipgU6wfrU77baaB492c3Oczac0y6irv9bt+0515856lbUG9xE/bSkwFJIORsX9KPxIZmeYheyoUwb+ApaJZp0bVkLL7+XltKNBzwjc3PJIevYzXNMX8feavLRA==",
      "hashes": [
       "38e93480657d42e93b966b3da1f7e66e4b7fbd1cf0db6669ebc9e74afa252550"
      ],
      "maze": {
-      "fog": 2,
+      "fog": 1,
       "rows": [
        "###########",
        "#S#K......#",
@@ -800,15 +783,15 @@ window.ESCAPE_DATA = {
     },
     {
      "id": "a2q3",
-     "title": "과달루페의 성모",
-     "prompt": "미술실 전자칠판에 떠오른 성모상 사진이 16조각(4×4)으로 흩어졌다. 두 조각을 차례로 눌러 자리를 바꾸며 사진을 복원하라. 사진을 완성하면 선명한 원본과 정답 입력란이 열린다. 어두운 피부, 별이 수놓인 망토, 발밑의 초승달 — 이 성모의 전설이 전해지는 나라가 토미가 추적한 세 번째 좌표다. 나라는?",
+     "title": "조각난 사진",
+     "prompt": "미술실 전자칠판에 떠오른 사진이 16조각(4×4)으로 흩어졌다. 두 조각을 눌러 자리를 바꿔 사진을 완성한 뒤, 완성된 모습이 상징하는 나라를 찾아라.",
      "clues": [],
      "inputType": "text",
      "placeholder": "국가 이름",
      "hints": [
-      "유럽의 성모상과 달리 피부가 어둡고, 원주민의 언어로 말을 걸었다는 전설이 있다."
+      "유럽에서 그린 성화와 달리 피부가 어둡고, 원주민의 언어로 말을 걸었다는 전설이 있다."
      ],
-     "hint3": "LvMXpkLzcLSBAA3mQeJkUG34U3nuBmuTnbyOKRJVv4Vu7/IuDEZV3eHB9U7K9q+sNrclDIX2DW+QcEeWox0oRwDOosxip1LfzSe80o30uA+KbzMsTaLVgW9JO4Au/IGdHb9qbL1NgFYcKvOq3g+gszB2deGm7uPfd13cOMzhfxJokjmVZC3QzYI7bPI2lvTpMdMndiCSsDOKqBPYg3eD0wPILUzA1CMi4/xnJPQpMpqWjNup4ouRsaLbAYUwq2x1NriXQoDZoAfl/gYfSYTvYXcjfjcQ+GaDqCtgZ5xdZwKIYf66RZfPIXKAO2ADPPT/HVGVHvu9p47OXv8obaZydcQhxz3My74=",
+     "hint3": "LtoraiTOKtSHiArwUS4RQNX+ZFklYVnw1Z73h2Yklj2ins50S1ARovl4N86iuq/kXo59sd12ZSKBKT6Fz1EiOKqxAL8LogWp+1gWqjicwS3uJD5M6MRZ0ihbVcY2iDzoueICfNUBmQ5tAI8UpbL3wwcv3rkThp3yCB/uf4b0J0dL7o7p2kmlz/2RE1BF//G+R85Q+5xVJlnQvHumrgjB4USCOBRZi4Fhjf428KXzT9KS+aKlivW8zuDpRs8l8zlWSg/t09KEq3t2grh7Pb+l8j22OWkXliCb3JYU9dvPJpriNeDGMbelsRAgQQMeXpP+Zj2QToyg0A++9Y9Pb9sBcbVf0HJp",
      "hashes": [
       "40a297be49a54b16f8d9e1fea84c73fd6900b3a1e9c20618234ea884a36c1d47",
       "8be2978e343799a3747a31957706009d207d6a3de7978e63f00b2a41cc99355f",
@@ -837,8 +820,8 @@ window.ESCAPE_DATA = {
        4,
        7
       ],
-      "alt": "증거물 B-3: 어두운 피부에 별이 수놓인 초록 망토를 두르고 초승달 위에 선 성모상",
-      "title": "증거물 B-3 · 미술실 전자칠판에 걸린 ‘과달루페의 성모’"
+      "alt": "증거물 B-3: 어두운 피부에 별이 수놓인 초록 망토를 두르고 초승달 위에 서 있는 인물 그림 — 조각을 맞춰 복원할 사진",
+      "title": "증거물 B-3 · 미술실 전자칠판에 걸린 그림"
      }
     },
     {
@@ -1215,46 +1198,23 @@ window.ESCAPE_DATA = {
     {
      "id": "a3q1",
      "title": "도서관은 어디에?",
-     "prompt": "운양중학교 건물 안내도(증거물 C-1). 정전으로 안내도가 어둠에 잠겼다. 안내도 위를 손가락(마우스)으로 문질러 손전등처럼 비추거나 구역별 전등 스위치(A·B·C)를 눌러 어둠 속에 숨은 세 글자를 찾아 왼쪽→오른쪽 순서로 읽어라. 그 글자가 가리키는 층에 비밀 서고로 통하는 도서관이 있다. 몇 층인가?",
+     "prompt": "운양중학교 건물 안내도(증거물 C-1). 정전으로 안내도가 어둠에 잠겼다. 안내도 위를 손가락(마우스)으로 문질러 작은 손전등 불빛으로 비추어, 곳곳에 넓게 흩어져 숨어 있는 세 글자를 찾아 왼쪽→오른쪽 순서로 읽어라. 그 글자가 가리키는 층에 비밀 서고로 통하는 도서관이 있다. 몇 층인가?",
      "clues": [
       {
        "img": "assets/img/a3q1_map.webp",
-       "alt": "증거물 C-1: 정전으로 어두운 운양중학교 건물 안내도 — 손전등으로 비추거나 구역 전등을 켜면 숨은 글자가 드러난다",
+       "alt": "증거물 C-1: 정전으로 어두운 운양중학교 건물 안내도 — 손전등으로 비추면 곳곳에 숨어 있는 밝은 글자 칸이 드러난다",
        "caption": "증거물 C-1 · 운양중학교 건물 안내도 (어두운 상태 — 손전등으로 비춰라)",
        "darkmap": {
-        "dark": "assets/img/a3q1_map_dark.webp",
-        "zones": [
-         {
-          "label": "A구역 점등",
-          "x": 34.4,
-          "y": 49.4,
-          "rx": 11.5,
-          "ry": 19
-         },
-         {
-          "label": "B구역 점등",
-          "x": 48.2,
-          "y": 49.4,
-          "rx": 11.5,
-          "ry": 19
-         },
-         {
-          "label": "C구역 점등",
-          "x": 62.0,
-          "y": 49.4,
-          "rx": 11.5,
-          "ry": 19
-         }
-        ]
+        "dark": "assets/img/a3q1_map_dark.webp"
        }
       }
      ],
      "inputType": "text",
      "placeholder": "예: 3층",
      "hints": [
-      "정전으로 안내도가 어둡다. 안내도 위를 손가락으로 문지르거나 구역별 전등 스위치를 눌러 왼쪽·가운데·오른쪽 구역에 숨은 밝은 칸을 찾아라."
+      "정전으로 안내도가 어둡다. 안내도 위를 손가락(마우스)으로 천천히 문질러 작은 손전등 불빛으로 구석구석 비춰 보라. 밝은 노란 칸이 모여 글자를 이루고 있다."
      ],
-     "hint3": "p5itkCFZYziYe1bGw7z5KZg9eGtr5E5gO3GOSTGHzD9RzqU3U9jyqmsBo34xXBdVCIrB71My2mtsihFP5iKyiawJlX8CZkdPRc9xEDfNUSRP4yQHu0RU2ymixHhY+c5IANsGSTa71npJRziBAUg+jJtAsPx9AT06psxDqWF983ZC/Rv5mqjmLLKkZ3W919P5u1sP1EWQZEIR7Jaz",
+     "hint3": "oa68XGtoJEe+OifVc3C0EdppbQffofsATlPoECsUB1hxnQ5VAPGuFBBamy6MMK4CYZiXk1WA2kpwjSlDKmOlAawcsbNsSR8CRGu9YTqZDhHnKFMMLURS+yil0UBf5e6CXMKaTgC9GwNNKHCizTEy/+59LDYvAUlMqpIsmTogrFLG+yvpnLnDLLWzVnWT/x+DvuMI9lyQZl/amq4O2dCfSANZ+1h/je0fCMAQkWOCwckmhF+IRCM4FtmEMPqG8X9IIEL57dLO1vfX1MX4zFfoRy0u974cpIgMCBVINyzkAPQtwI41rTTfVYLPIa+dGH1I3o+yYOgnzFQh1rjNY2NZQtRVEInUkBt0d6AFswFuBlqYqy729UMEr28OxWz5nvLV3jjMOXH3mdzLK/IL3jXm",
      "hashes": [
       "0b7df0692f1ae58e53682502aeabc516026e053be96dfab57e377f20264c7f21",
       "20af2e45e35866cd1f34e50fd5eafda74d788071bf14617e65e375692704c7a7",
@@ -1487,6 +1447,6 @@ window.ESCAPE_DATA = {
  ],
  "teacher": {
   "hash": "586540138f7cd7fd118a9d8f1bca406b5a3d20188686717d03c96994899b5704",
-  "blob": "qlcl81RFcXuEUg6guqw4UgD0O6SCGehvo8G9TD2qXmoeWGECEQIP+42M5bslunS5ywlDT4jNyfeax2wLaqiyahWfufcq9hv0mlqifP1V1t8TkJdm7ZFi39sxzS3R5wVsYOrF4m1Je7GisrqMyjCNQU9uwc8KkpDH14vaPXyPgqDotG2tCPfsRntTD+09xxwJUuXjx1oyhorQKifM8tMkNizNaf69Jpixq8ODq6vvr7O8yFAGza48F4EzpQNwLVr2r/yURj+aYO3j1THMjiysQPsDPW5Io2sMnfAep9P3RUgmzwXJQbRn4Z+gBkxlQI0FXFVQibC8nST7e9JPjHvrJjV86VsK+KrgkS5p2vudNS3IDH6S9mHp1y9f/UpLqx35mJKWHriDaDHuKE0yaxihoHl35xW2GTNXAXs8Ecw6v0SllANy6s2hJeO8mu+NqI06We8TmgF/HZxwTlersHoZxeaLGmvYyIp8PSCcdc4O+p/spq8X3tZj7YkLVwoNaHkU61nGwVILZwaBPTRcMMnQPlxu1pbBC6sNZTvnU2xhnPwGPM5apZIih7NXLlfocHyfyFK2fKsObhJKED+idclVFn3Ia+duNYr3Xz0ZkCV5UvkW8UXN5s4WNxKy37ngOXmZW9c4XxENwN7k12/5okJ18GJI1RYBNwFhNtc/GbkTUevv5ufXgCkFW7Vn5ZYAFaSs0jwEa76PxRf8Y5Z1/W4pmztPBWuKWvHFJ0J7MfDSaRkFzTC6fVaDCqngFv3iXbBgLROXeVCuNEzT9tKjs5wuwN9pT2nX0Gaso7rhGZEZDSh/9bknWx6r3aKJ0HOFDX2q4mjzwattWQSMXvzC3Tb/E1li7T5t1uh52+eXKGGUkMMvewaAVZY1Z1QgQ/+dlmuyPc99SuWm6m9VirUhsqrJiZwrrucm6R7UL7iHk5Dhrtc4FA/RQlEE2Sda5lbJT/+iIvgGMeDk5pVlyicuwhqSTD9KV1N6dvxQN1ldZVm8gbRPtGVHTuyWLrUg1fWrD5qJ38FVIzVwBaW+we679yY6CctGg371EPAEJwQoB7EGYiAlzm3c71R7K1U5ofDCvHeW+Hw19sNgQRFtbe00JoVTZ3h4IykZEt2GQGsSQqnqRI5c8DZ2bt+DGord8gLQhUECCxbuk62W9oFei32/GUVWqDcrIWOA/p+NwNOkGOmtdoqbyjm+6v4vdQdeGNz1e8H74dKWTOdyBSjfEBTSdBeRY2ul1LMfsZdDFpjiaJ5TB0muWZ3AQ4RC+kPW5bf6R2Zsok/ebysfA9ODN7xfJpmS1Oj0/JG2alsDBnFPFXmz4UfEsKYBMTaR0GPDd0s3hMtIbGb5YKslLLdUr3ryX3U0Ia+hhFrY1g4Cr3OF7NdCj5CLj6LB+bcBhtJYKbSduUwN64lDhFH+brzMkyWJWFJpZVEIo+qvUO0Cordl0sB2yxxcfENso5WxSEyHNUYqE4VKR3W5PXd6N4fN5BymQ1JcAhecvWXZwuh8eLuBfb7YNmdHjeOtgQzB4N0mP/sCJx3kjSfpuRbqHpTXIkOwI6cMsH+ev9psaMSdjHTdq1RT0mD9vu5fz5yPjR3cjNFDcPg1/9ZaLRw5hfZjNvu3IOVDQQ0So6v+fak3y6AXB0qqXh6OQJYmi1/msiCA2ev6xyWqYmM8dt6PaKIVjBBW+gzwrWeLV7uM/wtIfdlDcPtqflFqAluKtVvJpsikgdeFLi7DLiOgiv0oIT9Jj3u6lMrIxlJ0y1r7ESkkq5un9qUX06xQPHK1N8v++Dck9FjjqpvCIoNHZogEpBfxL/Kf31y2uRPHKInZG0FpOPKpAVLtMOfGoYhHlx+lg4Dru8B/erPlN9KzFGqMbdw5IXsAjGDQSREo3hoKdTAL9Z1EaibjgJwbp0rFvOr4S5j+EhqHvGtKXHQczUGId98/IktbEFtNGY+d9kejznXHj2R4jBuwbO7BYmz5WjYiBn0zyB3VU9zQQO0YD2CugcJRjNDRUwySOb7RVKcpTigkEItAQoMxAsGG1gchUCUgZSpvkvISnMJVdwNCkZwpYNqR3iuhF2h6LVwW2Kfo73h7RhODnacAz0gYLb3Oj7MBWg3CunSbtc/KAB6mKcL4boDNZi2FcRU/0nLwOszBGNYHqK3UfZY1gMqXLAESa+pbTQEVmx9ePz2si40XUNwLk4DcWDh2brKndGnmFeLEo/vqhlYy4EzwEzT7Icsq1zpjopZ7XEXMKfa4c9frnyANaxVFcPJ7AX9sGbwhpDuUjhBdIRqtELMFfouUy0PlfaPdrfzOOKA6ownm2nlZn14TyMi9oZ/Q49CjrsCob0bTZF0vhicoaFKCUkzPb7uBO2jg446quElZHDWeg1Qfs0GgCcMyy569rAeGu5KN2ojOP5Ns+LKTV+yfy+MrsGozfEW7zWpHHp5AODa9DiZNql1Jtk65G+Kry9cxbIp/ezWMfPy42eCtwSmdxzFIe/BNBZfzW/w7lJIOHH5f2LXnphJyc+R2Rm/aMixI6voUSg/om1fuLEu70tX6XdaFrZdbgaWg/7fBn426J9yZDaXMamBkEoXgjj8tl3B3huJC73X/tfyujeylEzGFz4pGNIZITySKKE4AlkqXNfzrp0gG9+TlbpwxlPxaTCymqMV0hmsqXlme8QnfnFgWVBpIocR4j2g0MFyRIHk3htlpn7JZPGq5Cwi6Lm0wdUQqcTlhvX70FD1F6frBIjj6m0/Fxf5b0CKIIwV/ITq23h0pVxRpnOHfIpTuwuoaxM083ckrqh1HhfySfoYsGH672C33PzCclMalTch4EY9s2246FdIoZVB4Rtr99v5Y+yhx/R5c68tlTssSn3kHQj9UKrg5Q0GqfCWQBRMUG1W/8Gc88uFLzpQir+PBjK4z4xWVAkzauVYi//3cu9pWo4/VH8qfcVkYhP9MIByUgXZVcfAEsQrlFoZGGrRnNGxyjDVGNiToI/6UyWi07eFk8KHh/6DQkPeBu+AbuVfBhEAzDHJTW3TTwGUT+7gXkEUYk+huTAQSI2GR5/rLwM62CmZEchia/hhfiWxeskPssnSlRt3cfjt5I/xXlwuLUgOPI1Hy9FdqEeqwsF2JeEt1sr0+/N1sCizIgSdbXNDkMbeai5Yh5UZC29BfwAA9RnCwgV425PPIzzCodeXP3MX6W9telhb4fLDQ19qvH207i6JHtzN/+CTTYHPGXn6VAC2ACY6LEltHeB6o0kJ2bRv8iN3iMLFf+r99yL6y48G8AkLHBdNrpCsqXkfm0bNw51AAo/3UjOG+X/aheyWkeOIwAO3ydchcTM58u0JIVkNA/a21csjuW+Akdcr4YGj4LVzHtaJnbIACeyNUB9591Ac6xAiA5pwe2Qfgv2teOR0y7lboST5X2e+l1uKVsPDrJI9xUoYYa7N/n91McpXHskMgH/zHMYnHr0b5+Zk/ID2ngF3VaEzLqFc4YoDAccDV1x24sJrvPrNfIsGdLXqBjJWHPqLWme6T153pbgsyLxu3y459O66thNkS9Pyqju/pfpaLJsJUBdLGlSaPiSo0VDD6zQqYGYw/Nij5Gcqbe6FO7TvxTlKNrDzdNDWDC6MC46uJXicAFgIT++iorpeygbRJdPmqAXoF72aNRk70AEDOln5ezkl6bIva6B/afS5YBIwOz1k7/DpH996ZPPBPo/AMwIFqCLMjbbIFCvINNZdBhd4E9sulAXs4Mb/lMeEZrOMn9xnsWaZ5soPliAbZMnKOdSC39DBl2xC1/aibcwil4Z43k37rEmDpbLr0iCao7RT/o8YzAMvIql5StuWD5K3A3za2lcXjk/BBu6rYXEwju1HAKLkV0FEhOqcehQCSPTHAFdAKg7RFOoe51ghoo4EH4dRftCiYVdV7WXpa3CxvACFnErmuMwL3926iZQ6vCF407K5/qAVA6NJMHzRBt//51NHc6d2EwIXDc7yPcQHM6tGsG9P3ovWeCPekoE4KRSPnjqBAn4MTSCzAa1PH28v1M7Ip06v3q5+abv9ZO00xMyQjrR/QbM29ysyuL1jPhnKTNg7zlN2YUKcuEwwUhxk6KLXHiyKEYqTMYdFUgHJvXDa7Nyjj7ftTY8i5wz08F7lz0/vDhnRLbIcl6kq3LHungIpju5YRTl3VCbWV5ifqEW/Y37usnIBFuX3KqZlVsRAS0c1+9y4Kj9iMRxI6Yt7m5M5HO3nz/te0kgqkYeiNl0On5TeFlauX7j/x84SsTM9N30G3YVsKWviKqIQQaHBCMDKKDn5cyyf7W+sd2wiXzgC1axG/pzIr2wHqDwnXk7EGEOWgaKPPkxN6PU5rNvrMWMYIzHV7gqtCCo3Am2980SAwjW/eefQn5ALssB1aplvVigRb57dopcA3NgnjC7roJDGHGI+H7f8pWjVJ824iAREqF18MlxqJaGtHziB+PXFWEv+ddpRsOFa3VfFEZ7Vnxi2thldcPJ/EDKzhkQnvhETqx+qZeZZf3x3WhEQ14sy8bjol9JLQiFxghF8yjp76GbkJUjs4KXzSiI4ZM0uNmZftkSXIXWBO8qoIzfrCmBpV64yI1R0WiUiJ+VJpDVfbt2ldaLeQgHUani0T7PLvMcl91FhwPqxfD5U24U2bLTcxCAgSg+2uXtuixbIiN6ZViF7Xj7VnHihDQ5y0dQF9TzRxgL9AKjTt5KH8HbbO81Zx+SnxPr0A+Nc/r5iYVKAJRPZEXY9eAb40ess86+ns1oWksiXQ56FdGJ0pMTOczzAtGcY4T+r95dhWW2kGY99r5I+iyOmBj0WPSv+TBtGAhLvaEe8Gfy4LTpKc+l/zKD1ZSIosHcGKV6oYmdW0jy6GoHE6OMDOBr/Xy7lzIjNHcwDQzgiqzWZsk0pAa3S47R0VxYH6OSzuivWPqpW8k4C/IcjcKa6oNIUQVmfwariCx3xSrSGR9Wyedu73+6+Abmhf4MDWAAsn70UXV0yShUh9KbX0PkcLD7/nmipWPa1ECh1/EbNC0qrTjCf4zN6CjA/A5WOezTEJNLiahMCIyemKqkT546nLia7PdiSuDUYWPhhKIV9N+KcW/XJvmwj0Ae2ZXE2s2ReWgqZVv2CdPlUqK++d/bTRW8byYsL4lsC0szv5nAwzT7hxApmv7h9ES143g7soDesXYmASYhVFkTb9gkxuPGjPdeWYXaEamXqCLT21ZJ+Z/A+IGLAprd00eaGseQWLfPiDMmvg+ACM44WF2z5McF7K0kWQtTeOZWB+psUxPZdDyzdFKZqPKFRFRUykKDQj/tzDmTOhqMs8NEiP6I1/k69F9WVCo3FhTgy6IAeRKr73nsUuruoV5YzU61/ZIQct4gxK7xr25lxBRqk4Db7yOZcsxQsEGXnCV6BXfh+XWMSFi9gA20j2yqA3U2nE6ASmtr3cpxlfrFo0jD5VLPVmghlMIkxtML5eIAe0XbnahDWULaOH+UF8gt1yfRU2Os4zcVEQZ8gceiNM28JyGdyFTu6Q8/OhLgaVJxv6021GdEFob2fdtHdpi+yX8OMJmx6077o3IkQKY7lUiyg3S/wrruxqijqBmIs4ZdGh+dJgivWW/RVRcEdH0XVqL+ogr9t/Wp4TvjQAZv0DHtEJAUPH8UI/NdE2OQRoGO6fPo3u8Jl1yv/qxbiK2btMD3Q9ZkRP40YzDrdpRQR6pMG4K6f/1Oqi/GCiRTLR6wR7mDchAInWvRLZoqz1KTUvF+om8tXz5zchcPycIocdrj06qe84EP9bthPh1XE7G5yrU5BrSgVQ9SH64IWMWMHqAS5P7eA0JgwczWeSKKYNxVP3Mqky2Qk346wwCldi0iUifFX4KajWlD0z7YAGBVt6q9rPgEBW1cSUG2x7gIHn+uh/d78VVaDYVjAzBiDNtmU+c1X+BAdOY4+0DtyY+wAUufLz4fEe2G4tH4DsWaGfHs+M7i2a84qNl8P9Ya1m8Nh6tgjY99ky8ohs1PJCA27OqAfcGNm5oorJr29q+sEBIR1jl0Jz4P5eMKiHeMDbbvve165+4SkBB3/xk2oyz2RoRmlxNEzhpK8su/y0v/j9yIG8yOsBodgBWXLtetbIslzDtl4ig1Axyn9hCzL9Ou9cDd9Q6pMosR9Wgkeq5NW4G0NhzLxa0KXm6l+SvYlsf4NTscgY+S/m8/eZSQ63NpQBjDx/hN8IWh76ec6X/BRI0g/XE2NwKl9B+eX23/T6J/aKrrSyVnEZCGAmbJpaorlLx8f2bGw5iyvB0onSoVG13fiT71HomU2LvqjCfyvYtsh9shot/CBw5oAEoaQVfq0I1q1LZ72dutJvh4oPRVKHcygJmuR/9d3CXUbLBdXly2kuJS0N61FCZ/veccA9bz32ECnVmnYgtaQW9mjMRBI8i4XKw17RXSC2BHuO3S4Dyp1CxfifdB6BOdA2MCsN7RekH/4l0paoYeQLAnoK/D9llQ7S0Q5hSrRT4RieUvQDEqw+ZA5LXFeKYfrpfdKTCQhxCTCyCoGREAKV3+fMslGI6hJhPY0qhPmJUhYDL0dDgltUVR5IYjpHBqMRFqDQKeLJSGNYETYEnBUbjTom9HZxgzPOrLGJ3hEriSoI/O7OcHhTSxwYMFOT3Vh0ijMwUGcJRQSMWMEuGWNqhuFkOp7HaxlmJp2itABoQGH5M8jFKPxWKKGtvCbKZ6+aaS9XW6I8KG8LQCWGbpJujPGKzqSpAk6Uyp68GqMNIJ73mVZGFktoBeA3ht/6lRVF1NZV6/n6j5u2BbIdQck3kVf9DvS/m1WJpZKMWFQfhUiGcTHfTB5zKvCYWDE+SPbrXdbXBe6SV3cNwa4lWM4Qfsm5G/LZGa0tE9hnG4kXUhQ+0LyesDnhxzMMVgyChPYbnR1OZ/51MHXG6lkcCtMNn88TqObXJG/MzSWpr3LDrOTsowEtqYEcMvn86quLe94EXD81KlSlwnOe4mmazoEK2Bunzru7JfGTpKiPfFO8UFprTHeATQeSjhmevD5uwKYCR/PrpfER7lpn9sbV+nNBUp5ZepISY8hjyT6AbCSGF/d6cQyrpBecw3wx+cJsJhGGxbwB1+8qGzKJ029kCa8vwpSv26IsxFbUEgb/h+26traahWJl6DO7iusY0//pFX9zO2b6p/T90QGAm40CdXjmjTzqioK5NdjcoTCCU9amqfogg8Y/w5F6doSoaEccThgw0evvRcrj0PnubjcnzAYOx0Q71xdHCmEO0DlF8Vku3JZkBAEq2Of9OhZbRXds73PUpW1rmRfHMUeKxch0MoTId7fugeoxG0kx2U2K96Av0uHA2c+O7idX9SOYGGRU7KrXpYgTf4UAbgN2/YXzYy45LSfnOpF3JL6thKLxRVrTA93Znv1y5Vs/pVn4+QqV1edSZgu/kSOrikTbxYBgll70VFeICWcUdW0j98I7iNdB7r4YghIVPIcLLVK+5Y16QNLogGeWjqIX2zDJStsE3YxX8YLrhEw6FBp8VhPep8jRLbjXd1DN8f5CyWA8v8JWRqbw9lvGJiiwzwJVtm08yqmcRcN802Mv/hY+1/bwOlrLAfAjFF1wsFVwZPzJe5AsNbJWtr7qn4WGTXL6jSQuX3sJo8OSVEs/6BC9u443wSwD83063yh6Weqhi/RTexR8G3c+8iAHltb3s4Ac4HXkq3skYkCUIR5jca+FueUwbdGg0J2EnXZ2sRR4usj8vehRpNxnqtG1vpFlvLohLEtkBeKXFGTn33A7ifUVghP2ZNVrGpzwXDFZAGB5V9lebUwwTie3lac5nalr+rWzx348rhvBKsOtZcpFuqtg+EsxKBo4Hv4Ojf5l4QXGBaJkxUAfq/znptR7Owgo+VgOb8LEqTLV7l4qKU6zS9/KcoyYsaWXz6E+kRdv8YlG8JXxWP54n1FDFYmiEWYqJhKVeBR2qqTPYHsHy6o0UUmN9P6zYAbV9P0H3ArHtVy6/o1d4pQUXOtmgoaXgX6wEVtm4xoytaUEP2Q5jp2i0W29/uj6p7gil4jaj41sphngIskdrhnN8Bx9BeBtwOxVxlOkLEJ+mE6T/UcMv2Y511LUmRojWhSuFSWyntUqkkuF0RgUbUbOrHvHXcDtpO6DURaqeq6HM6AjcBwdnDbZ9efkVv4To22tE1DOtQdkmumw45A4bJGqJIwSv1DBM6Z5br82GmMRxLbu/CgFbTaxYBSkOd5mth6JUoKzrVJbXxV9AAv7hWRpErh+kQS9agql6B/+TcOeMHn6foY34MkbzefqNcnf75UnsC65N/AYJYECu4OdEkfUw5c/+wfBB6gm2dRsXaaSR3V7LYMj9//AI/WSanVREGb6LApGCbTOtc+tUl0ToNNx+zRORwcGYzhtMHSRp1bt+ylSIgdx/2aY9zimg8YIngzF8LWBI+0RjP37x/sKrL80sDwd2wBqrbmzVP3D5CG3qT4I9OKPugDdcuR2fTwBmvFz9xL2aENif635WRiXMH0hJj9y0K1qiuRCmtQ6SvdvR5IdUfxQBAQXlG5Wh/ulOH0qoMny9OL8XkguGs9K1//d6IekWfn16xLKPP5FELzognHIM/u0qHCneBEohMjht3bcB/xvP9Wp1AweVm6oWHGEMZjFLTZ+He6tI/tW4wQz0TujJk7Mb0FCGxKJWRQ9nCyZz6sLIRbI6MscqPuub9//KMZ5IVS/MMPxY/l2iNl6s0fqpRo2Osjvrj/mbmTOFQvtEG68JZsysw+iSAj5PlusCsDMLgYvED/1Nj/ovok+FRLRsl/uYAa9tuSYEe9Qh1lKl0rLLmDf+uutts+amewt/BFS9LTEwLdTE0NBwc5P2cPnNt+EwDXv+KdHmzmL1V5EH4qJT/vGIApoMiSyNUQ8JXdbaluU06h0ffgmyms5mSP73Fb3Qy2bK2YsSUOMnPTnwIZ3jFPUTaH+lgjgYOCpzBeBCRFxeQADEafkuT349HAReXhPrrpRwkSAhDXtvd/Lfs9Rxgt6FdWXOAOquwIo/xgRq2pz4yxvC1wJHVE+JUVVfVyqVibhTvk1OVuQbACKoriJfFDhblToPJtqAu0RusJMZi45HQ+NvVQ2GASr7qZ7EWqSWTDqcZDarUeH1/E5cTOdQeiZT9GXkEtdWtmY/qR1hQNioc+xUOM004ocbZZ6AtsLxxKhC2YNGm3xjGGMzSeszH97gu6nTIVOmWgltsWpXYJv+DU2QJ1H0bVnlPiFR/okj5U/xWvuXeDm2A6UsIcUe8YXx0uaqRZOWFKSIucHTr+UhiEXWuCIt4Tb8FCQK4m0GFZpvbkn08D9AYmtwtsM9UZz/0jZA4Y9rxavsp0os/pSp0C52jUdhl9fdAQq+uAGSaKwE9+/BSj6R04wdYLAJtBxPsWKzoPD+SWPrrcLbLZW/D5XtbNEs13BXYvVX2rjkGgBzjSZSa0Rq1b2SvYFxMtaOrvX6qm1gpLLreoh1widBxjIURzXRJmL7m4CrKSiiC3QnD0Cr5d+iixxbL7ZVXkRvPg4Y13co1GZ85CAq04BAuhZn+3EKjCoZ5MY3UQLRwVKZTGGmM1T2P/A4m0dzjf+GW6MTa4Sj9/kAvLVVXdsYh0gz6Ax+dmAzxP2I6kzGzmY7C+uymoPzXF4X4I2uZTnCxfvSgadockbli53MIbHbjHLI0+ta0nQYgE05xjRTAOEMAoo38AKrYUrL9vJbEL5/96NgRBcMkmADgl/sjFhR5/zDuL8gccLUmgCdq+57iDBREu/t5Frx/4k7ZcdcGQMxTTi4DLCA3CF0n9v4LeftI4Ayt3YsgM95Kuud2/x9zviPrbC4oGp69I8M4wAJ3bvyzl6IojBAseS+UdY3cXw14xVmEPU0xv2U7jHq5V/AXIp3ryztc4MXJVqjW06zwlHHV5fmmOWopm0j34IXimbQ9UzsjYSdTYzqPBhrrFmpzfv2ORNrYUGLm+bUhVQUoYZtC95E4VMdqFopOtklCgmLEpe2B1q7Z4tdnG3HYmPEmIjiEfUX0rePWCe8JazN8ODo8Buq6+RUTS6w+9nfInP+aIrYj1BZnmc+WWjW6H+jYU6n/xFLRE5MPf8pcpbzNBwmNPa6te6HHrWtOs268C8WNP+Js23h5VZIKwur4LkvBSnCFyVNbI7KH0accn0QFhWuY4wbrAPEoo4a631iXr/JrEmTxfxwZAF44vppOit2aJspyOOgm7kfzMA83w8A5Sj6fLUdPFWyZNI5xWSvL9W7COZ3efbq39bqD/Yx1pbh73prY+XftbARM2oXpdwv6svwu5MRfGDvhghW++An9LwjJ36PfzauKBWna6gGyzhbA6DkNRvAZzU8bJ9YeV+yWVfuQ+QXu9wVgWl5Zho3CRs1rwCN7LjnSn45c9KY7BRYQ9IH8uwdVlOD43QsCaMP5jfwVpXC0P11CJDdhYYwr+xGjngXqlHVBscjRg9l2a+p5ymKSmUAJi3XpkKQPXY+1h6USs4Xuc3Uz9bY776R6y6EjLvRIoNplLDMMw1RUsy64Qjo09r5WlGFGfNguj9v+EYjxIiKtFE+lxGuuyniK39qNZf8SCyN71dLevfFj51rv5hHrrs2lR4VIS7LEVXhYyT0ngDqfX2CuVYLi662mOg/FxB/2A9MUkwPlEgyrcemsjP/tJgF5ftag0JxlFA47oMao7eAYSbtHknSaT+YSPBRq6ewNGNEdu7M6hn3ErW9yb5Y6KCgUO9e0HPagbHlaiOnBypYFA8riPBamnfieukYYyaY9EUGYjSkoFKxy2p3QlI7pJa49rNjK3rGW74Lz5Z09eM1KLKDNVF2QhB6LJvw/yP6nNPX9g2uewar0oDiZl+eWZIIhJ9Rf+nE6FQHrxtdR5TGL/aRr+eZ4dzybU5D+EQF6slF+LRL2MSCTlHxgahu7fX1ZngDqKgjDef2sbpCuvZlHu/3tXtItWStPtjDoHjGjZYb3s+Htx9YAcgqtRxIoC+aROvhgapUWo4M60n0VhYJZirf3R47lu5D33/p8+LKQ2Kh2ep/I64tA=="
+  "blob": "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"
  }
 };

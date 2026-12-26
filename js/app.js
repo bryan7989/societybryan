@@ -775,6 +775,7 @@
     if (q.inputType === 'lunch') ui.lunch = lunchFresh(q);
     if (q.inputType === 'wordcards') ui.words = wordcardsFresh(q);
     if (q.inputType === 'maze') ui.maze = mazeLoad(q);
+    if (q.inputType === 'jigsaw' && jigsawIsSolved(q)) ui.solved = true;
   }
 
   function optionList(q) {
@@ -910,9 +911,26 @@
 
   function answerAreaHTML(q) {
     if (ui.solved) {
+      if (q.inputType === 'jigsaw') {
+        return `<div class="stack" style="gap:12px">
+          <div class="feedback good show" id="jigsawComplete" style="font-size:17px">
+            <span aria-hidden="true">🧩</span>
+            <div><b>엽서 복원 완료! 다음 단서로 이동합니다.</b><br><span class="dim small">아홉 조각이 모두 제자리를 찾았다.</span></div>
+          </div>
+          <div class="row"><button class="btn btn-primary" id="btnNext" type="button">다음 문제 →</button></div>
+          ${jigsawDoneHTML(q)}
+        </div>`;
+      }
       const act = DATA.acts[state.act];
       const lastOfAct = state.q + 1 >= act.questions.length;
       const lastAll = lastOfAct && state.act === DATA.acts.length - 1;
+      if (lastOfAct && state.act <= 1) {
+        const sealN = state.act + 1;
+        return `<div class="feedback good show" style="font-size:17px">
+          <span aria-hidden="true">🔓</span>
+          <div><b>철컥 — 잠금장치가 열렸다.</b><br><span class="dim small">${sealN}번째 봉인의 마지막 단서까지 모두 풀었다. 봉인 ${sealN} ${state.act === 0 ? '파열' : '해제'} 영상이 곧 재생된다…</span></div>
+        </div>`;
+      }
       return `<div class="feedback good show" style="font-size:17px">
           <span aria-hidden="true">🔓</span>
           <div><b>철컥 — 잠금장치가 열렸다.</b><br><span class="dim small">정답이다. ${lastAll ? '세 번째 봉인이 모두 풀렸다.' : (lastOfAct ? '이 ACT의 단서를 모두 풀었다.' : '다음 단서로 넘어가자.')}</span></div>
@@ -924,6 +942,7 @@
     if (q.inputType === 'tile') return tileHTML(q);
     if (q.inputType === 'keypad') return keypadHTML(q);
     if (q.inputType === 'lunch') return lunchHTML(q);
+    if (q.inputType === 'jigsaw') return `<div class="stack" style="gap:12px">${jigsawHTML(q)}</div>`;
     if (q.inputType === 'wordcards') return wordcardsHTML(q);
     if (q.inputType === 'maze') return mazeHTML(q);
     if (q.inputType === 'letterdial') {
@@ -1255,21 +1274,14 @@
 
   function clueDarkMapHTML(c, i) {
     const dm = c.darkmap || {};
-    const zones = dm.zones || [];
-    const zbtns = zones.map((z, k) => `<button class="btn btn-sm dm-switch" type="button" data-dm-zone="${k}" aria-pressed="false">${esc(z.label || ('구역 점등'))}</button>`).join('');
-    const zlayers = zones.map((z, k) => `<div class="dm-zone" data-dm-layer="${k}" style="--zx:${Number(z.x)}%;--zy:${Number(z.y)}%;--zrx:${Number(z.rx)}%;--zry:${Number(z.ry)}%" aria-hidden="true"></div>`).join('');
     return `<figure class="clue darkmap-clue" style="margin:0">
             <div class="dm-wrap" id="dmWrap">
               <div class="dm-stage" id="dmStage" style="--dm-img:url('../${esc(c.img)}')" data-dm-clue="${i}">
                 <img class="dm-lit" src="${esc(c.img)}" alt="${esc(c.alt)}" draggable="false" decoding="async">
                 <img class="dm-dark" src="${esc(dm.dark || c.img)}" alt="" aria-hidden="true" draggable="false">
-                ${zlayers}
                 <div class="dm-reveal" id="dmReveal" aria-hidden="true"></div>
               </div>
-              <div class="dm-btns" role="group" aria-label="구역별 전등 스위치">
-                ${zbtns}
-              </div>
-              <span class="muted small dm-note">안내도 위를 손가락(마우스)으로 문지르면 손전등처럼 빛이 비춰진다 · 구역 스위치를 누르면 그 구역이 잠시 환해진다.</span>
+              <span class="muted small dm-note">안내도 위를 손가락(마우스)으로 천천히 문질러 작은 손전등 불빛으로 구석구석 비춰 보라.</span>
             </div>
             <figcaption class="clue-cap"><span>${esc(c.caption)}</span></figcaption>
           </figure>`;
@@ -1375,7 +1387,7 @@
       const ci = Number(b.dataset.spotClue), s = q.clues[ci] && q.clues[ci].spots ? q.clues[ci].spots[Number(b.dataset.spot)] : null;
       if (!s) return;
       SFX.click();
-      openLightbox(s.img, s.alt || '', (s.title ? s.title + ' — ' : '') + (s.text || ''));
+      openLightbox(s.img, s.alt || '', (s.title && !(s.text || '').startsWith(s.title) ? s.title + ' — ' : '') + (s.text || ''));
     }));
 
     // 옵션 채우기 (텍스트형 선택지)
@@ -1446,7 +1458,7 @@
     const safeReset = $('#btnSafeReset');
     if (safeReset) safeReset.addEventListener('click', () => { ui.safe = { rot: 0, steps: [] }; SFX.click(); updateSafeDial(); });
 
-    // a3q1 어두운 안내도: 포인터 손전등으로 비추기 + 구역별 전등 스위치(잠시 점등)
+    // a3q1 어두운 안내도: 작은 손전등 포인터로 비추기(구역 전등 스위치 없음)
     const dmStage = $('#dmStage');
     if (dmStage) {
       const dmReveal = $('#dmReveal');
@@ -1474,16 +1486,6 @@
       dmStage.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hideDm(); });
       dmStage.addEventListener('pointercancel', hideDm);
     }
-    $$('[data-dm-zone]', screen).forEach((b) => b.addEventListener('click', () => {
-      const k = Number(b.dataset.dmZone);
-      const layer = $(`[data-dm-layer="${k}"]`, screen);
-      if (!layer) return;
-      SFX.switchOn();
-      layer.classList.add('on');
-      b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
-      if (b._t) clearTimeout(b._t);
-      b._t = setTimeout(() => { layer.classList.remove('on'); b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }, 2600);
-    }));
 
     // 2칸 입력형(pair: 금액 + 공항 이름) — 입력하면 틀린 칸 표시를 지우고 Enter로 제출
     $$('[data-pairinput]', screen).forEach((el) => {
@@ -1658,7 +1660,7 @@
         save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
       } else {
         if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
-        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go('actClear');
+        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go(state.act <= 1 ? 'sealBreak' : 'actClear');
       }
       return;
     }
@@ -1675,6 +1677,13 @@
       SFX.unlock();
       render();
       playSolveFx();
+      // ACT 1·2의 마지막 단서 통과 → 중간 결과 페이지(actClear) 없이 곧바로 봉인 파열/해제 영상으로 직행
+      if (state.q + 1 >= act.questions.length && state.act <= 1) {
+        const solvedAct = state.act, solvedQ = state.q;
+        window.setTimeout(() => {
+          if (state.phase === 'question' && ui.solved && state.act === solvedAct && state.q === solvedQ) go('sealBreak');
+        }, 950);
+      }
     } else {
       SFX.wrong();
       state.wrong[q.id] = (state.wrong[q.id] || 0) + 1;
@@ -2208,13 +2217,14 @@
     const js = jigsawState(q), cols = jg.cols || 3, rows = jg.rows || 3;
     const solved = jigsawIsSolved(q);
     const placedOk = js.order.filter((v, i) => v === i).length;
-    const isPostcard = q.inputType === 'wordcards';
+    const isPostcard = q.inputType === 'wordcards' || q.inputType === 'jigsaw';
+    const isJigOnly = q.inputType === 'jigsaw';
     return `<div class="jigsaw-wrap" id="jigsawWrap">
-      <div class="jigsaw-head"><span class="kicker">1단계 · 조각난 ${isPostcard ? '엽서' : '사진'} 복원</span><span class="muted small">두 조각을 차례로 탭하면 자리가 바뀝니다 · ${cols}×${rows} (${cols * rows}조각)</span></div>
+      <div class="jigsaw-head"><span class="kicker">${isJigOnly ? '조각난' : '1단계 · 조각난'} ${isPostcard ? '엽서' : '사진'} 복원</span><span class="muted small">두 조각을 차례로 탭하면 자리가 바뀝니다 · ${cols}×${rows} (${cols * rows}조각)</span></div>
       <div class="jigsaw-grid${solved ? ' solved' : ''}" id="jigsawGrid" style="--jc:${cols};--jr:${rows};--ja:${Number(jg.aspect) || (cols === 4 ? 0.571 : 1.5)}" role="group" aria-label="조각 그림 퍼즐 ${rows}행 ${cols}열">${jigsawTilesHTML(q)}</div>
       ${solved
-        ? (isPostcard ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료!</b> 아래 26장 낱말 카드에서 단서를 완성하라.</div>' : '')
-        : `<div class="jigsaw-foot"><span class="muted small" id="jigsawStatus">맞춘 조각 ${placedOk} / ${cols * rows} — 전부 복원하면 ${isPostcard ? '낱말 카드' : '선명한 사진과 정답 입력란'}이 열립니다.</span><button type="button" class="btn btn-sm" id="btnJigsawShuffle">조각 다시 섞기 ↻</button></div>`}
+        ? (isJigOnly ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료! 다음 단서로 이동합니다.</b></div>' : (isPostcard ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료!</b> 아래 26장 낱말 카드에서 단서를 완성하라.</div>' : ''))
+        : `<div class="jigsaw-foot"><span class="muted small" id="jigsawStatus">맞춘 조각 ${placedOk} / ${cols * rows} — 전부 복원하면 ${isJigOnly ? '엽서 복원 완료 화면' : (isPostcard ? '낱말 카드' : '선명한 사진과 정답 입력란')}이 열립니다.</span><button type="button" class="btn btn-sm" id="btnJigsawShuffle">조각 다시 섞기 ↻</button></div>`}
     </div>`;
   }
   // 완성된 원본 사진 + 확대 보기 (a2q3 등 텍스트형 문항)
@@ -2244,7 +2254,7 @@
         if (swapped && swapped.includes(Number(el.dataset.jpos))) el.classList.add('is-swapped');
       }
     });
-    const st = $('#jigsawStatus'); if (st) st.textContent = `맞춘 조각 ${jigsawState(q).order.filter((v, i) => v === i).length} / ${jigsawState(q).order.length} — 엽서를 모두 복원하면 낱말 카드가 열립니다.`;
+    const st = $('#jigsawStatus'); if (st) st.textContent = `맞춘 조각 ${jigsawState(q).order.filter((v, i) => v === i).length} / ${jigsawState(q).order.length} — 조각을 모두 맞추면 ${q.inputType === 'jigsaw' ? '엽서가 복원됩니다.' : (q.inputType === 'wordcards' ? '낱말 카드가 열립니다.' : '정답 입력란이 열립니다.')}`;
     window.setTimeout(() => { $$('.jigsaw-tile.is-swapped', grid).forEach((x) => x.classList.remove('is-swapped')); }, 520);
   }
   function onJigsawTile(q, pos) {
@@ -2261,6 +2271,16 @@
       if (q.inputType === 'wordcards') {
         refreshAnswerArea(q);
         toast('✅ 엽서 복원 완료! 이제 26장 낱말 카드에서 단서를 완성하라.');
+      } else if (q.inputType === 'jigsaw') {
+        // 엽서 복원 단일 단계(a1q8): 복원 즉시 문제 완료 처리 → 완료 화면 + ‘다음 문제 →’
+        ui.solved = true; ui.lastFeedback = null;
+        state.solvedAt[q.id] = Date.now();
+        state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+        save();
+        SFX.unlock();
+        render();
+        playSolveFx();
+        toast('✅ 엽서 복원 완료! 다음 단서로 이동합니다.');
       } else {
         // 텍스트형(a2q3): render()로 화면을 다시 그려 새로 열린 정답 입력란·제출 버튼에 이벤트를 다시 묶는다
         render();
@@ -2386,7 +2406,7 @@
     toast('뺄 카드가 없다.');
   }
 
-  /* ----- 미술관 미로 게임 (a1q9) — 손전등 시야 제한(반경 2) + 봉인 열쇠 2개 ----- */
+  /* ----- 미술관 미로 게임 (a1q9) — 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 2개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
   function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
   function mazeFresh(q) {
@@ -2757,9 +2777,10 @@
         <h3 class="sb-title">${C.modalTitle}</h3>
         <p class="sb-text">${C.modalText}</p>
         <div class="modal-actions">
-          <button class="btn btn-primary sb-go" id="btnSealGo" type="button">다음으로 (영상 재생) →</button>
+          <button class="btn btn-primary sb-go" id="btnSealGo" type="button">다음으로 →</button>
         </div>
       </div>`);
+    const mdlSeal = root.querySelector('.modal'); if (mdlSeal) mdlSeal.classList.add('seal-modal');
     const go2 = root.querySelector('#btnSealGo');
     if (go2) go2.addEventListener('click', () => { SFX.click(); closeModal(); resumeTimerAfterVideo(); go('unlockVideo'); });
   }
@@ -3127,7 +3148,7 @@
     DATA.acts.forEach((act, ai) => {
       steps.push({ phase: 'actIntro', act: ai });
       act.questions.forEach((q, qi) => steps.push({ phase: 'question', act: ai, q: qi }));
-      steps.push({ phase: 'actClear', act: ai });
+      if (ai === DATA.acts.length - 1) steps.push({ phase: 'actClear', act: ai });
       if (ai === 0 || ai === 1) steps.push({ phase: 'sealBreak', act: ai });
       steps.push({ phase: 'unlockVideo', act: ai });
     });
@@ -3340,7 +3361,7 @@
       state.act = a;
       if (a === DATA.acts.length - 1 && !state.endedAt) state.endedAt = Date.now();
       if (!state.started) { state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000; }
-      save(); closeModal(); go('actClear');
+      save(); closeModal(); go(a <= 1 ? 'sealBreak' : 'actClear');
     }));
   }
 
@@ -3444,9 +3465,9 @@
     const done = Math.max(0, Math.min(state.cleared[state.act] || 0, act.questions.length));
     if (state.phase === 'question') {
       if (state.q < done) state.q = done;                 // 이미 푼 문제를 지나 다음 미해결 문제로
-      if (state.q >= act.questions.length) {              // 이 ACT의 마지막 문제까지 풀었다면 결과 화면으로
+      if (state.q >= act.questions.length) {              // 이 ACT의 마지막 문제까지 풀었다면: ACT 1·2는 바로 봉인 영상으로
         state.q = act.questions.length - 1;
-        state.phase = 'actClear';
+        state.phase = state.act <= 1 ? 'sealBreak' : 'actClear';
       }
       ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
     } else if (state.phase === 'actClear' || state.phase === 'unlockVideo' || state.phase === 'sealBreak') {
