@@ -142,7 +142,7 @@
   }
 
   let state = freshState();
-  const HINT_DELAY_SEC = 60;                 // 문제 진입 후 60초가 지나면 힌트·영상 버튼 등장
+  const HINT_DELAY_SEC = 300;                // 문제 진입 후 5분(300초)이 지나면 힌트·영상 버튼 등장
   const HINT_DELAY_MS = HINT_DELAY_SEC * 1000;
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
@@ -357,6 +357,7 @@
       case 'cert': renderCert(); break;
       default: renderLanding();
     }
+    renderTeacherBar();
   }
 
   function go(phase) {
@@ -649,15 +650,26 @@
       </div>`).join('')}</div>`;
   }
 
+  function numCircle(n) { return String.fromCharCode(0x2460 + n - 1); }
+
+  function sortPickHintHTML(q) {
+    if (!ui.sort || !ui.sort.picked) return '카드를 탭해 고르면 노란 테두리로 들립니다 — 옮길 자리의 카드를 탭하세요.';
+    const idx = ui.sort.order.indexOf(ui.sort.picked) + 1;
+    const c = (q.cards || []).find((x) => x.id === ui.sort.picked);
+    return `${numCircle(idx)} ‘${esc(c ? c.name : '')}’ 선택됨 — <b>이동할 자리를 누르세요!</b>`;
+  }
+
   function sortListHTML(q) {
     if (!ui.sort) return '';
     return ui.sort.order.map((id, idx) => {
       const c = q.cards.find((x) => x.id === id);
-      return `<div class="sort-card${ui.sort.picked === id ? ' picked' : ''}" draggable="true" data-sid="${id}" data-sidx="${idx}" tabindex="0" role="listitem" aria-label="${esc(c.name)} ${esc(c.desc)}">
+      const picked = ui.sort.picked === id;
+      return `<div class="sort-card${picked ? ' picked' : ''}" draggable="true" data-sid="${id}" data-sidx="${idx}" tabindex="0" role="listitem" aria-label="순번 ${idx + 1} — ${esc(c.name)} ${esc(c.desc)}${picked ? ' (선택됨)' : ''}">
         <span class="grip" aria-hidden="true">⋮⋮</span>
-        <span class="idx">${idx + 1}</span>
+        <span class="idx" aria-hidden="true">${idx + 1}</span>
         <span class="nm">${esc(c.name)}</span>
         <span class="ds">${esc(c.desc)}</span>
+        ${picked ? '<span class="sort-pick-badge" aria-hidden="true">이동할 자리를 누르세요</span>' : ''}
         <span class="arrows"><button type="button" data-move="${id}" data-d="-1" aria-label="${esc(c.name)} 위로">▲</button><button type="button" data-move="${id}" data-d="1" aria-label="${esc(c.name)} 아래로">▼</button></span>
       </div>`;
     }).join('');
@@ -698,14 +710,16 @@
     }
     if (q.inputType === 'sort') {
       return `<div class="sort-wrap" id="sortWrap">
+        <div class="sort-toast" id="sortToast" role="status" aria-live="polite"></div>
         <div class="sort-head">
           <div class="muted small">지역 이름 <b style="color:var(--amber)">가나다순</b>으로 정렬하라</div>
           <div class="muted small" id="sortTimeLabel">남은 시간 ${q.sortTime || 90}초</div>
         </div>
         <div class="sort-timer" id="sortBar"><i></i></div>
-        <div class="stack" style="gap:8px" id="sortList" role="list">${sortListHTML(q)}</div>
+        <div class="sort-pick-hint${ui.sort && ui.sort.picked ? ' on' : ''}" id="sortPickHint" aria-live="polite">${sortPickHintHTML(q)}</div>
+        <div class="sort-list${ui.sort && ui.sort.picked ? ' has-pick' : ''}" style="gap:8px" id="sortList" role="list">${sortListHTML(q)}</div>
         <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">보고서 제출</button></div>
-        <p class="muted small">카드를 드래그하거나, 카드 두 장을 탭해 자리를 바꿀 수 있다. ▲▼ 버튼도 사용 가능.</p>
+        <p class="muted small">카드를 탭해 선택(노란 테두리로 들림) → 옮길 자리의 카드를 탭하면 자리가 바뀝니다. 드래그·▲▼ 버튼도 사용 가능.</p>
       </div>`;
     }
     const digits = q.inputType === 'digits';
@@ -718,9 +732,9 @@
     </div>`;
   }
 
-  /* ---------- 힌트 UI (60초 후 등장 + 2단계) ----------
-     문제 진입 후 60초 동안은 작은 카운트다운 배지(⏳ 힌트 열림까지 0:42)만 보이고,
-     60초가 되면 펄스와 함께 큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 부드럽게 등장한다.
+  /* ---------- 힌트 UI (5분 후 등장 + 2단계) ----------
+     문제 진입 후 5분(300초) 동안은 작은 카운트다운 배지(⏳ 힌트 열림까지 4:59)만 보이고,
+     5분이 되면 펄스와 함께 큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 부드럽게 등장한다.
      💡 힌트 보기: 핵심 1줄 → 결정적 단서, 딱 2단계 */
   function hintStage(q) {
     const h = state.hints[q.id];
@@ -805,7 +819,7 @@
     toast((idx === 0 ? '핵심 힌트 공개' : '결정적 단서 공개') + ' — 누적 힌트 ' + state.hintsUsed + '개');
   }
 
-  // 60초 경과 확인 · 카운트다운 갱신 (setInterval 250ms)
+  // 5분(300초) 경과 확인 · 카운트다운 갱신 (setInterval 250ms)
   function updateHintTimer() {
     if (state.phase !== 'question' || ui.solved) return;
     const q = currentQ(); if (!q) return;
@@ -824,7 +838,7 @@
     bar.classList.add('hint-reveal', 'hint-pulse');
     if (zone) { zone.classList.remove('is-locked'); zone.classList.add('is-ready'); }
     SFX.hint();
-    toast('⏳ 60초 경과 — 힌트 버튼이 열렸다!');
+    toast('⏳ 5분 경과 — 힌트 버튼이 열렸다!');
     window.setTimeout(() => { const b = $('#hintBar'); if (b) b.classList.remove('hint-pulse'); }, 3400);
   }
 
@@ -1084,16 +1098,71 @@
       save();
       showFeedback('bad', pool[idx]);
       playWrongFx();
+      if (q.inputType === 'sort') {
+        const sl = $('#sortList');
+        if (sl) { sl.classList.remove('sort-wrong'); void sl.offsetWidth; sl.classList.add('sort-wrong'); setTimeout(() => { const s2 = $('#sortList'); if (s2) s2.classList.remove('sort-wrong'); }, 650); }
+      }
     }
   }
 
-  /* ---------- Sort mini-game ---------- */
+  /* ---------- Sort mini-game (선택 강조 · FLIP 교환 애니메이션 · 순번 배지 · 토스트) ---------- */
   let sortDragId = null;
+  let sortAnimTimer = null;
+  let sortToastTimer = null;
+
+  function sortToast(msg) {
+    const t = $('#sortToast'); if (!t) return;
+    t.textContent = msg;
+    t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    clearTimeout(sortToastTimer);
+    sortToastTimer = setTimeout(() => { const el = $('#sortToast'); if (el) el.classList.remove('show'); }, 900);
+  }
+
+  function renderSortChrome(q) {
+    const ph = $('#sortPickHint');
+    if (ph) { ph.innerHTML = sortPickHintHTML(q); ph.classList.toggle('on', !!(ui.sort && ui.sort.picked)); }
+    const l = $('#sortList');
+    if (l) l.classList.toggle('has-pick', !!(ui.sort && ui.sort.picked));
+  }
+
+  // FLIP: 이전 위치(rect)를 기록 → 다시 그리기 → 이전 위치에서 제자리로 transform 전환(≈300ms)
+  function rerenderSort(q, opts) {
+    const list = $('#sortList'); if (!list) return;
+    opts = opts || {};
+    const before = {};
+    $$('.sort-card', list).forEach((c) => { before[c.dataset.sid] = c.getBoundingClientRect(); });
+    const swapped = new Set(opts.swapped || []);
+    list.innerHTML = sortListHTML(q);
+    const after = $$('.sort-card', list);
+    after.forEach((c) => {
+      const id = c.dataset.sid;
+      const b = before[id];
+      if (b && !opts.noAnim) {
+        const a = c.getBoundingClientRect();
+        const dx = b.left - a.left, dy = b.top - a.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          c.style.transition = 'none';
+          c.style.transform = `translate(${dx}px, ${dy}px)`;
+          void c.offsetWidth;
+          c.style.transition = '';
+          c.style.transform = '';
+          c.classList.add('is-moving');
+        }
+      }
+      if (swapped.has(id)) c.classList.add('is-swapped');
+    });
+    renderSortChrome(q);
+    clearTimeout(sortAnimTimer);
+    sortAnimTimer = setTimeout(() => {
+      const l2 = $('#sortList'); if (!l2) return;
+      $$('.sort-card.is-swapped, .sort-card.is-moving', l2).forEach((x) => x.classList.remove('is-swapped', 'is-moving'));
+    }, 680);
+  }
+
   function bindSortEvents(q, act) {
     const list = $('#sortList');
     if (!list || list.dataset.bound === '1') return;
     list.dataset.bound = '1';
-    const rerenderSort = () => { const l = $('#sortList'); if (l) l.innerHTML = sortListHTML(q); };
 
     list.addEventListener('click', (e) => {
       if (ui.sort.timeout) return;
@@ -1103,29 +1172,45 @@
         const id = mv.dataset.move, d = Number(mv.dataset.d);
         const i = ui.sort.order.indexOf(id), j = i + d;
         if (j < 0 || j >= ui.sort.order.length) return;
+        const other = ui.sort.order[j];
         const t = ui.sort.order[i]; ui.sort.order[i] = ui.sort.order[j]; ui.sort.order[j] = t;
-        ui.sort.picked = null; rerenderSort(); SFX.click();
+        ui.sort.picked = null;
+        rerenderSort(q, { swapped: [id, other] });
+        sortToast(`${numCircle(i + 1)} ↔ ${numCircle(j + 1)} 자리 교환!`);
+        SFX.click();
         return;
       }
       const card = e.target.closest('.sort-card');
       if (!card) return;
       const id = card.dataset.sid;
-      if (ui.sort.picked === null) { ui.sort.picked = id; rerenderSort(); SFX.click(); }
-      else if (ui.sort.picked === id) { ui.sort.picked = null; rerenderSort(); }
-      else {
+      if (ui.sort.picked === null) {
+        ui.sort.picked = id;
+        rerenderSort(q, { noAnim: true });
+        SFX.click();
+      } else if (ui.sort.picked === id) {
+        ui.sort.picked = null;
+        rerenderSort(q, { noAnim: true });
+        SFX.click();
+      } else {
         const a = ui.sort.order.indexOf(ui.sort.picked), b2 = ui.sort.order.indexOf(id);
-        const t = ui.sort.order[a]; ui.sort.order[a] = ui.sort.order[b2]; ui.sort.order[b2] = t;
-        ui.sort.picked = null; rerenderSort(); SFX.click();
+        const pa = ui.sort.order[a], pb = ui.sort.order[b2];
+        ui.sort.order[a] = pb; ui.sort.order[b2] = pa;
+        ui.sort.picked = null;
+        rerenderSort(q, { swapped: [pa, pb] });
+        sortToast(`${numCircle(a + 1)} ↔ ${numCircle(b2 + 1)} 자리 교환!`);
+        SFX.click();
       }
     });
     list.addEventListener('dragstart', (e) => {
       const card = e.target.closest('.sort-card'); if (!card) return;
       sortDragId = card.dataset.sid; card.classList.add('dragging');
+      if (ui.sort.picked !== null) { ui.sort.picked = null; renderSortChrome(q); }
       try { e.dataTransfer.setData('text/plain', sortDragId); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
     });
     list.addEventListener('dragend', (e) => {
       const card = e.target.closest('.sort-card'); if (card) card.classList.remove('dragging');
       sortDragId = null;
+      $$('.sort-card.over', list).forEach((c) => c.classList.remove('over'));
     });
     list.addEventListener('dragover', (e) => {
       const card = e.target.closest('.sort-card');
@@ -1143,7 +1228,10 @@
       if (a2 < 0 || b3 < 0) return;
       ui.sort.order.splice(a2, 1);
       ui.sort.order.splice(b3, 0, from);
-      ui.sort.picked = null; rerenderSort(); SFX.click();
+      ui.sort.picked = null;
+      rerenderSort(q, { swapped: [from, to] });
+      sortToast(`${numCircle(a2 + 1)} → ${numCircle(b3 + 1)} 자리 이동!`);
+      SFX.click();
     });
   }
 
@@ -1161,7 +1249,7 @@
     if (remain <= 0) {
       ui.sort.timeout = true; ui.sort.deadline = null; ui.sort.picked = null;
       ui.sort.order = q.cards.map((c) => c.id);
-      const l = $('#sortList'); if (l) l.innerHTML = sortListHTML(q);
+      rerenderSort(q, { noAnim: true });
       SFX.wrong();
       showFeedback('bad', '시간 초과 — 보고서가 다시 흩어졌다. ‘다시 도전’을 눌러 다시 맞춰라.');
       addRetryButton(q, DATA.acts[state.act]);
@@ -1178,7 +1266,7 @@
     wrap.appendChild(row);
     $('#btnRetrySort').addEventListener('click', () => {
       ui.sort = { order: q.cards.map((c) => c.id), picked: null, deadline: Date.now() + (q.sortTime || 90) * 1000, timeout: false };
-      const l = $('#sortList'); if (l) l.innerHTML = sortListHTML(q);
+      rerenderSort(q, { noAnim: true });
       showFeedback('bad', ''); ui.lastFeedback = null;
       const fb = $('#feedback'); if (fb) fb.className = 'feedback';
       row.remove(); SFX.click();
@@ -1986,7 +2074,7 @@
         <button class="btn" id="tuTeacher" type="button">교사 메뉴 (시간 연장)</button>
       </div>`);
     $('#tuContinue').addEventListener('click', closeModal);
-    $('#tuTeacher').addEventListener('click', () => { closeModal(); openTeacherLogin(); });
+    $('#tuTeacher').addEventListener('click', () => { closeModal(); requestTeacherPanel(); });
   }
 
   /* ============================================================
@@ -1994,10 +2082,128 @@
      ============================================================ */
   let logoClicks = [];
   let sessionTeacherPass = '';
+  const TEACHER_KEY = 'escape2026_teacher_v1';   // 교사 모드 영구 플래그(학생 모드에서는 절대 생성되지 않음)
+  let teacherUnlocked = false;                   // 한 번 코드(3026) 인증 → 새로고침·화면 이동 뒤에도 유지(?reset=1만 해제)
+  let teacherNotesCache = null;                  // 교사 인증 시 복호화한 정답·해설 캐시(비밀번호는 저장하지 않음)
   function tryTeacherPassword(pass) {
     if (SHA256(pass) === DATA.teacher.hash) { sessionTeacherPass = pass; return true; }
     return false;
   }
+  function loadTeacherFlag() {
+    try {
+      const raw = localStorage.getItem(TEACHER_KEY);
+      if (!raw) return false;
+      const o = JSON.parse(raw);
+      if (o && o.unlocked === true) {
+        teacherUnlocked = true;
+        teacherNotesCache = Array.isArray(o.notes) ? o.notes : null;
+        return true;
+      }
+    } catch (e) { /* 저장소 접근 불가 시 학생 모드로 동작 */ }
+    return false;
+  }
+  function saveTeacherFlag() {
+    try { localStorage.setItem(TEACHER_KEY, JSON.stringify({ unlocked: true, notes: teacherNotesCache || [] })); } catch (e) {}
+  }
+  function clearTeacherFlag() {
+    teacherUnlocked = false; teacherNotesCache = null;
+    try { localStorage.removeItem(TEACHER_KEY); } catch (e) {}
+    const bar = $('#teacherBar'); if (bar) bar.remove();
+  }
+  // 비밀번호 확인 직후: 정답·해설 복호화 → localStorage 플래그 저장 → 플로팅 교사 툴바 표시
+  function unlockTeacher(pass) {
+    teacherUnlocked = true;
+    try {
+      const obj = JSON.parse(decryptText(pass, DATA.teacher.blob));
+      teacherNotesCache = obj.notes || [];
+    } catch (e) { teacherNotesCache = null; }
+    saveTeacherFlag();
+    renderTeacherBar();
+  }
+  // 교사 메뉴 호출: 이미 인증된 기기에서는 비밀번호를 다시 묻지 않고 바로 패널을 연다
+  function requestTeacherPanel() {
+    if (teacherUnlocked) openTeacherPanel();
+    else openTeacherLogin();
+  }
+
+  /* ---------- 플로팅 교사 툴바(교사 모드 ON일 때만 표시) + 한 번의 탭으로 이전/다음 단계 이동 ---------- */
+  function teacherSteps() {
+    const steps = [{ phase: 'landing' }, { phase: 'opening' }, { phase: 'brief' }];
+    DATA.acts.forEach((act, ai) => {
+      steps.push({ phase: 'actIntro', act: ai });
+      act.questions.forEach((q, qi) => steps.push({ phase: 'question', act: ai, q: qi }));
+      steps.push({ phase: 'actClear', act: ai });
+      steps.push({ phase: 'unlockVideo', act: ai });
+    });
+    steps.push({ phase: 'finale' });
+    steps.push({ phase: 'cert' });
+    return steps;
+  }
+  function teacherStepIndex() {
+    const steps = teacherSteps(), ph = state.phase;
+    if (ph === 'question') return steps.findIndex((s) => s.phase === 'question' && s.act === state.act && s.q === state.q);
+    if (ph === 'actIntro' || ph === 'actClear' || ph === 'unlockVideo') return steps.findIndex((s) => s.phase === ph && s.act === state.act);
+    return steps.findIndex((s) => s.phase === ph);
+  }
+  function teacherGoStep(idx) {
+    const steps = teacherSteps();
+    if (idx < 0 || idx >= steps.length) return false;
+    const st = steps[idx], ai = st.act;
+    document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (e) {} });
+    if (ai != null) for (let i = 0; i < ai; i++) state.cleared[i] = DATA.acts[i].questions.length;
+    if (st.phase === 'actIntro') {
+      state.act = ai; state.q = Math.min(state.cleared[ai] || 0, DATA.acts[ai].questions.length - 1);
+      ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
+      if (ai > 0) state.unlockSeen[ai - 1] = true;
+    } else if (st.phase === 'question') {
+      state.act = ai; state.q = st.q;
+      state.cleared[ai] = Math.max(state.cleared[ai] || 0, st.q);   // 건너뛴 앞 문제는 통과 처리(교사 점프와 동일)
+      ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
+      if (ai > 0) state.unlockSeen[ai - 1] = true;
+    } else if (st.phase === 'actClear' || st.phase === 'unlockVideo') {
+      state.act = ai; state.q = DATA.acts[ai].questions.length - 1;
+      state.cleared[ai] = DATA.acts[ai].questions.length;
+      ui.currentQid = null; ui.solved = false; ui.lastFeedback = null; ui.sort = null;
+      if (ai > 0) state.unlockSeen[ai - 1] = true;
+    } else if (st.phase === 'brief') {
+      state.openingSeen = true;
+    } else if (st.phase === 'finale' || st.phase === 'cert') {
+      if (!state.endedAt) state.endedAt = Date.now();
+    }
+    if (['actIntro', 'question', 'actClear', 'unlockVideo'].indexOf(st.phase) !== -1 && !state.started) {
+      state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000;
+      state.pausedRemain = null; state.timeUpShown = false;
+    }
+    save();
+    go(st.phase);
+    return true;
+  }
+  function renderTeacherBar() {
+    let bar = $('#teacherBar');
+    if (!teacherUnlocked) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'teacherBar'; bar.className = 'teacher-bar';
+      bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', '교사 모드 도구 막대 (학생에게는 보이지 않음)');
+      bar.innerHTML = '<span class="tb-tag">🛠 교사 모드</span>' +
+        '<button class="tb-btn" id="tbPrev" type="button">← 이전</button>' +
+        '<button class="tb-btn" id="tbNext" type="button">다음 →</button>' +
+        '<button class="tb-btn" id="tbPanel" type="button">패널</button>' +
+        '<button class="tb-btn tb-off" id="tbOff" type="button">끄기</button>';
+      document.body.appendChild(bar);
+      bar.querySelector('#tbPrev').addEventListener('click', () => { const i = teacherStepIndex(); if (i > 0) { SFX.click(); teacherGoStep(i - 1); } });
+      bar.querySelector('#tbNext').addEventListener('click', () => { const i = teacherStepIndex(), n = teacherSteps().length; if (i >= 0 && i < n - 1) { SFX.click(); teacherGoStep(i + 1); } });
+      bar.querySelector('#tbPanel').addEventListener('click', () => { SFX.click(); openTeacherPanel(); });
+      bar.querySelector('#tbOff').addEventListener('click', () => {
+        SFX.click(); clearTeacherFlag(); toast('교사 모드 끄기 — 학생 화면으로 돌아왔습니다.');
+      });
+    }
+    const i = teacherStepIndex(), n = teacherSteps().length;
+    const prev = bar.querySelector('#tbPrev'), next = bar.querySelector('#tbNext');
+    if (prev) prev.disabled = i <= 0;
+    if (next) next.disabled = i < 0 || i >= n - 1;
+  }
+
   function openTeacherLogin() {
     openModal(`
       <div class="modal-head"><h3>교사 메뉴</h3><button class="icon-btn" id="tlClose" type="button" aria-label="닫기">✕</button></div>
@@ -2008,7 +2214,7 @@
     const pass = $('#tPass'); setTimeout(() => { try { pass.focus(); } catch (e) {} }, 60);
     const tryLogin = () => {
       const v = pass.value.trim();
-      if (tryTeacherPassword(v)) { SFX.click(); openTeacherPanel(); }
+      if (tryTeacherPassword(v)) { SFX.click(); unlockTeacher(v); openTeacherPanel(); }
       else { toast('비밀번호가 맞지 않습니다.'); pass.value = ''; pass.focus(); }
     };
     $('#tLogin').addEventListener('click', tryLogin);
@@ -2048,8 +2254,8 @@
           <button class="btn btn-sm btn-danger" id="tpWipe" type="button">전체 초기화</button>
         </div>
         <div class="row" style="margin-top:10px">
-          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 60초 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
-          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 60초 리셋</button>
+          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 5분 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
+          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 5분 리셋</button>
           <span class="small muted" style="align-self:center">힌트 해금까지 <b style="color:var(--amber); font-size:16px" id="tpHintStat">${curQ ? (curCd > 0 ? curCd + '초' : '열림') : '문제 화면 아님'}</b>${state.hintInstant ? ' · 전체 즉시 열기 ON' : ''}</span>
         </div>
       </div>
@@ -2088,10 +2294,10 @@
       if (!state.startAt) state.startAt = state.endedAt - 1;
       save(); closeModal(); go('finale');
     });
-    // 힌트 즉시 열기(전체) 토글 · 현재 문제 60초 타이머 리셋 (교사용 시간 검증)
+    // 힌트 즉시 열기(전체) 토글 · 현재 문제 5분 타이머 리셋 (교사용 시간 검증)
     $('#tpHintInstant').addEventListener('click', () => {
       state.hintInstant = !state.hintInstant; save();
-      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 60초 없이 버튼이 보입니다.' : '힌트 60초 잠금 복원 — 문제 진입 후 60초 뒤 열립니다.');
+      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 5분 없이 버튼이 보입니다.' : '힌트 5분 잠금 복원 — 문제 진입 후 5분 뒤 열립니다.');
       openTeacherPanel();
       if (state.phase === 'question' && !ui.solved) render();
     });
@@ -2103,7 +2309,7 @@
       state.hintReady[q.id] = false;
       state.qEnter[q.id] = Date.now();
       save(); closeModal(); render();
-      toast('현재 문제의 힌트 타이머를 60초로 다시 시작했습니다.');
+      toast('현재 문제의 힌트 타이머를 5분으로 다시 시작했습니다.');
     });
     const jumpQ = (a, qi, forceHint) => {
       const qid = DATA.acts[a].questions[qi].id;
@@ -2141,8 +2347,10 @@
   }
 
   function openAnswersModal() {
-    let notes = [];
-    try { const obj = JSON.parse(decryptText(sessionTeacherPass, DATA.teacher.blob)); notes = obj.notes || []; } catch (e) { notes = []; }
+    let notes = Array.isArray(teacherNotesCache) ? teacherNotesCache : [];
+    if (!notes.length && sessionTeacherPass) {
+      try { const obj = JSON.parse(decryptText(sessionTeacherPass, DATA.teacher.blob)); notes = obj.notes || []; teacherNotesCache = notes; saveTeacherFlag(); } catch (e) { notes = []; }
+    }
     const byAct = DATA.acts.map((act) => ({ act, items: notes.filter((n) => n.act === act.id) }));
     openModal(`
       <div class="modal-head"><h3>전체 정답·해설 (${totalQuestions()}문항)</h3><button class="icon-btn" id="taClose" type="button" aria-label="닫기">✕</button></div>
@@ -2155,16 +2363,16 @@
     $('#taBack').addEventListener('click', () => openTeacherPanel());
   }
 
-  // 로고 5연타 / Ctrl+Shift+T
+  // 로고 5연타 / Ctrl+Shift+T — 교사 모드가 이미 켜져 있으면 비밀번호 없이 바로 교사 패널
   $('#logoBtn').addEventListener('click', () => {
     const now = Date.now();
     logoClicks = logoClicks.filter((t) => now - t < 3500);
     logoClicks.push(now);
-    if (logoClicks.length >= 5) { logoClicks = []; openTeacherLogin(); }
+    if (logoClicks.length >= 5) { logoClicks = []; requestTeacherPanel(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!$('#lightbox').hidden) closeLightbox(); else if ($('#modalRoot').innerHTML) closeModal(); }
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'T' || e.key === 't')) { e.preventDefault(); openTeacherLogin(); }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'T' || e.key === 't')) { e.preventDefault(); requestTeacherPanel(); }
     // 미로: 키보드 화살표로 한 칸씩 이동
     if (state.phase === 'question' && !ui.solved) {
       const q = currentQ();
@@ -2198,8 +2406,10 @@
     const qp = new URLSearchParams(location.search);
     if (qp.get('reset') === '1') {
       try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      clearTeacherFlag();
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     }
+    loadTeacherFlag();
     const saved = loadState();
     if (saved) state = saved;
     if (!state.phase) state.phase = 'landing';
