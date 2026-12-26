@@ -146,7 +146,7 @@ window.ESCAPE_DATA = {
    },
    {
     "seal": "SEAL 03",
-    "title": "1층 도서관 비밀 서고"
+    "title": "도서관 비밀 서고"
    }
   ],
   "still": "assets/img/still_evidence_board.webp",
@@ -966,8 +966,8 @@ window.ESCAPE_DATA = {
    "id": "act3",
    "chapter": "ACT 3",
    "seal": "SEAL 03",
-   "kicker": "ACT 3 · 봉인 3 — 1층 도서관 비밀 서고",
-   "title": "1층 도서관 비밀 서고",
+   "kicker": "ACT 3 · 봉인 3 — 도서관 비밀 서고",
+   "title": "도서관 비밀 서고",
    "time": "64 ~ 83′",
    "banner": "assets/img/act3_banner.jpg",
    "still": "assets/img/still_library_4f.webp",
