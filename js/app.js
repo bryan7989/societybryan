@@ -388,7 +388,7 @@
         <div class="landing-main">
           <div class="case-no">CASE FILE NO. 2026-1224 · 운양중학교 3학년 사회과</div>
           <h1><span>사라진 선생님과</span><span class="l2">세 개의 봉인</span></h1>
-          <p class="logline">흔적 없이 사라진 사회 선생님.<br>남은 건 붉은 봉인 세 개와 90분뿐.</p>
+          <p class="logline">흔적 없이 사라진 사회 선생님.<br>봉인된 봉투 세 개와 남은 시간 90분!</p>
           <div class="seal-tracker" role="img" aria-label="봉인 3개 — 모두 잠김">${seals}</div>
         </div>
         <div class="cta">
