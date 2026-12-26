@@ -236,11 +236,42 @@
       if (state.muted) return; ensureAudio();
       tone(96, 0, 0.28, 'sine', 0.085, 62); tone(64, 0.1, 0.34, 'sine', 0.06, 48);
     },
+    // 실제 자물쇠·걸쇠가 열리는 기계음: 찰(핀1) → 칵(핀2) → 철컥(묵직한 볼트 슬라이드) → 딱(스프링 해제)
     unlock() {
-      if (state.muted) return; ensureAudio();
-      tone(78, 0, 0.7, 'sine', 0.095, 46);
-      [261.63, 329.63, 392.0, 493.88].forEach((f, i) => tone(f, 0.16 + i * 0.1, 0.55, 'sine', 0.05));
-      noise(0.3, 700, 0.04);
+      if (state.muted) return; ensureAudio(); if (!actx) return;
+      const t0 = actx.currentTime;
+      const clickAt = (delay, freq, bwFreq, dur, peak) => {
+        const len = Math.max(1, Math.floor(actx.sampleRate * dur));
+        const buf = actx.createBuffer(1, len, actx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, 2.6);
+          d[i] = (Math.random() * 2 - 1) * env;
+        }
+        const src = actx.createBufferSource(); src.buffer = buf;
+        const bp = actx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = Math.min(bwFreq, SFX_LP); bp.Q.value = 3.2;
+        const lp = lowpassNode(actx);
+        const g = actx.createGain();
+        const pk = Math.min(peak, SFX_MAX_GAIN);
+        g.gain.setValueAtTime(0.0001, t0 + delay);
+        g.gain.exponentialRampToValueAtTime(pk, t0 + delay + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
+        src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(actx.destination);
+        src.start(t0 + delay); src.stop(t0 + delay + dur + 0.02);
+        tone(freq, delay, dur * 1.15, 'triangle', pk * 0.85, Math.max(45, freq * 0.42));
+      };
+      // 1) 첫 번째 핀 ‘찰’
+      clickAt(0.00, 520, 1080, 0.045, 0.085);
+      // 2) 두 번째 핀 ‘칵’
+      clickAt(0.11, 640, 1150, 0.04, 0.08);
+      // 3) 무거운 볼트 슬라이드 ‘철컥’ (금속 마찰 + 묵직한 몸통 충격)
+      clickAt(0.22, 165, 620, 0.14, 0.095);
+      tone(105, 0.23, 0.24, 'sine', 0.095, 42);
+      // 4) 걸쇠 튀어 오르는 ‘딱’ + 짧은 금속 잔향
+      clickAt(0.36, 780, 1180, 0.055, 0.075);
+      tone(329.63, 0.37, 0.38, 'sine', 0.032, 324);
+      tone(493.88, 0.40, 0.42, 'sine', 0.026, 488);
     },
     tick() { if (state.muted) return; ensureAudio(); tone(520, 0, 0.035, 'triangle', 0.02, 420); },
     hint() { if (state.muted) return; ensureAudio(); tone(392, 0, 0.16, 'sine', 0.045); tone(523.25, 0.09, 0.22, 'sine', 0.045); },
@@ -1063,10 +1094,12 @@
       value = composeString(q);
     } else if (q.inputType === 'dial') {
       value = ui.dial.join('');
-      const missingOpt = q.parts.some((_, i) => {
-        const sel = $$(`[data-part="${i}"].opt.sel`, screen); return sel.length === 0;
-      });
-      if (missingOpt) { toast(q.parts.length >= 4 ? '4문항의 정답 번호를 모두 선택해 주세요.' : '문항의 답을 모두 선택해 주세요.'); return; }
+      if (SHA256(value) !== DATA.teacher.hash) {
+        const missingOpt = q.parts.some((_, i) => {
+          const sel = $$(`[data-part="${i}"].opt.sel`, screen); return sel.length === 0;
+        });
+        if (missingOpt) { toast(q.parts.length >= 4 ? '4문항의 정답 번호를 모두 선택해 주세요.' : '문항의 답을 모두 선택해 주세요.'); return; }
+      }
     } else if (WIDGET_TYPES.includes(q.inputType)) {
       const res = widgetValue(q);
       if (res.error) { toast(res.error); return; }
@@ -1074,6 +1107,23 @@
     } else if (q.inputType === 'sort') {
       if (ui.sort && ui.sort.timeout) { toast('시간 초과! 다시 도전을 눌러 주세요.'); return; }
       value = ui.sort.order.join('');
+    }
+
+    // 선생님 코드(해시 일치) 입력 시: 교사 모드 영구 ON + 오답 처리 없이 바로 다음 문제로 이동
+    if (value && SHA256(value) === DATA.teacher.hash) {
+      sessionTeacherPass = value;
+      unlockTeacher(value);
+      state.solvedAt[q.id] = Date.now();
+      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+      SFX.unlock();
+      if (state.q + 1 < act.questions.length) {
+        state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
+        save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
+      } else {
+        if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
+        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go('actClear');
+      }
+      return;
     }
 
     const ok = q.hashes.includes(hashAnswer(value));
