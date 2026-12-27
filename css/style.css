@@ -1145,9 +1145,19 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .safe-sep{color:var(--muted)}
 @media (max-width:480px){ .safe-body{gap:6px} .safe-wrap{padding:10px} .safe-dial{width:clamp(112px, 30vw, 150px)} .safe-arrow{min-height:98px; min-width:70px; font-size:15px; padding:6px 4px} .safe-arrow span{font-size:26px} }
 
-/* F) a1q9 손전등 미로 (시야 제한 + 열쇠 3개 · 15×15) */
-.maze-keys{padding:4px 12px; border-radius:999px; border:1.5px solid rgba(232,180,85,.5); background:rgba(232,180,85,.08); color:var(--amber-2); font-weight:900; font-size:15.5px; white-space:nowrap}
+/* F) a1q9 손전등 미로 (시야 제한 + 열쇠 5개 · 15×15) */
+.maze-keys{display:inline-flex; align-items:center; justify-content:center; gap:4px 10px; flex-wrap:wrap; max-width:100%; padding:4px 12px; border-radius:14px; border:1.5px solid rgba(232,180,85,.5); background:rgba(232,180,85,.08); color:var(--amber-2); font-weight:900; font-size:14.5px; white-space:normal; line-height:1.25}
 .maze-keys.open{border-color:#5fc184; color:#bff3d0; background:rgba(95,193,132,.14); box-shadow:0 0 12px rgba(95,193,132,.35)}
+.maze-keyicons{display:inline-flex; align-items:center; gap:1px}
+.mkey{display:inline-block; font-size:17px; line-height:1; transform-origin:center; transition:opacity .25s ease, transform .25s ease, filter .25s ease}
+.mkey.spent{opacity:.16; filter:grayscale(1); transform:scale(.58)}
+.mkey.spent.just{animation:mkeySpent .55s ease-out}
+@keyframes mkeySpent{0%{opacity:1; transform:scale(1.18); filter:none}55%{opacity:.5; transform:scale(.8)}100%{opacity:.16; transform:scale(.58); filter:grayscale(1)}}
+.maze-keycount b.maze-x{font-size:18px; color:#fff3d0; letter-spacing:.2px; font-variant-numeric:tabular-nums}
+.maze-keys.open .maze-keycount b.maze-x{color:#bff3d0}
+.maze-keygot{font-size:12.5px; font-weight:800; opacity:.9}
+.maze-open-badge{display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(95,193,132,.22); border:1px solid #5fc184; color:#bff3d0; font-weight:900; font-size:12.5px; animation:openBadgePop .5s ease}
+@keyframes openBadgePop{0%{opacity:0; transform:scale(.86)}60%{opacity:1; transform:scale(1.06)}100%{transform:scale(1)}}
 .mz-cell.fog{background:#05070c; border:1px solid #0c111b; box-shadow:inset 0 0 8px rgba(0,0,0,.8)}
 .mz-cell.wall.dim{background:#1a2333; border-color:#232e42; opacity:.85}
 .mz-cell.path.dim{opacity:.42; filter:saturate(.6)}
@@ -1160,6 +1170,7 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .maze-xl .mz-cell{border-radius:3px; font-size:clamp(10px,1.7vw,18px)}
 @media (max-width:480px){ .maze-lg{max-width:none; padding:4px; gap:1px} .maze-lg .mz-cell{border-radius:3px} }
 @media (max-width:480px){ .maze-xl{max-width:none; padding:3px; gap:1px} .maze-xl .mz-cell{border-radius:2px; font-size:clamp(9px,2.6vw,12px)} }
+@media (max-width:480px){ .maze-hud{justify-content:flex-start} .maze-keys{order:2; width:100%; justify-content:space-between; padding:6px 10px; font-size:14px} .maze-hud .maze-rule{order:3; width:100%} }
 
 /* G) 봉인 1 해제 확인 창(모달) — 파편이 흩어진 봉인 연출 */
 .seal-break{text-align:center; padding:8px 4px 4px}
