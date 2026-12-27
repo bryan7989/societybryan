@@ -1258,3 +1258,9 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .gdp-chip.picked{border-color:var(--amber); box-shadow:0 0 0 3px rgba(232,180,85,.35); background:rgba(232,180,85,.22); color:#fff3d6}
 .gdp-chip.used{opacity:.35; text-decoration:line-through}
 @media (max-width:400px){ .gdp-chip{font-size:15px; padding:6px 11px} .gdp-title{font-size:16.5px} }
+
+/* N) a1q7 낡은 신문 1면 — 본문 글씨를 키운 만큼, 데스크톱·프로젝터에서도 단서 이미지를 더 크게 보여 준다 */
+@media (min-width:1280px){
+  .screen[data-qid="a1q7"] .clue button.zoom{max-height:78vh; max-height:78dvh}
+  .screen[data-qid="a1q7"] .clue button.zoom img{max-height:78vh; max-height:78dvh}
+}
