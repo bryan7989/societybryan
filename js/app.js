@@ -138,21 +138,20 @@
       v: 1, started: false, startAt: null, timerEnd: null, pausedRemain: null, pausedBy: null, videoPaused: false, timeUpShown: false,
       student: { no: '', name: '' },
       phase: 'landing', act: 0, q: 0,
-      cleared: [0, 0, 0], qEnter: {}, hints: {}, hintAt: {}, hintWrongBase: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
+      cleared: [0, 0, 0], qEnter: {}, hints: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
       hintReady: {}, hintInstant: false,
       muted: false, openingSeen: false, unlockSeen: [false, false, false], jigsaw: {}, maze: {}, graph: {}
     };
   }
 
   let state = freshState();
-  // 힌트 해금: 문제 진입 2분(120초) 경과 또는 오답 3회 중 먼저 도달하면 첫 번째 힌트(영상 포함)가 열린다.
-  // 두 번째 힌트(결정적 단서)는 첫 힌트를 본 뒤 2분 추가 경과 또는 오답 3회 추가 누적 시 열린다.
-  const HINT_DELAY_SEC = 120;
+  // 힌트 해금: 문제 진입(state.qEnter[q.id]) 후 5분(300초) 경과 시에만 첫 번째 힌트(영상 포함)가 열린다.
+  // 두 번째 힌트(결정적 단서)는 문제 진입 후 8분(480초 = 1차 해금 +3분) 경과 시에만 열린다.
+  // 오답 횟수로는 열리지 않는다 (문제 시작 시각 기준).
+  const HINT_DELAY_SEC = 300;
   const HINT_DELAY_MS = HINT_DELAY_SEC * 1000;
-  const HINT_WRONG_NEED = 3;
-  const HINT2_DELAY_SEC = 120;
-  const HINT2_DELAY_MS = HINT2_DELAY_SEC * 1000;
-  const HINT2_WRONG_NEED = 3;
+  const HINT2_TOTAL_SEC = 480;
+  const HINT2_TOTAL_MS = HINT2_TOTAL_SEC * 1000;
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
     tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null,
@@ -713,7 +712,7 @@
       state.student = { no, name };
       state.started = true; state.startAt = Date.now(); state.timerEnd = Date.now() + META.durationMin * 60000;
       state.pausedRemain = null; state.pausedBy = null; state.videoPaused = false; state.timeUpShown = false;
-      state.cleared = [0, 0, 0]; state.qEnter = {}; state.hints = {}; state.hintAt = {}; state.hintWrongBase = {}; state.hintsUsed = 0; state.wrong = {}; state.solvedAt = {}; state.endedAt = null;
+      state.cleared = [0, 0, 0]; state.qEnter = {}; state.hints = {}; state.hintsUsed = 0; state.wrong = {}; state.solvedAt = {}; state.endedAt = null;
       state.hintReady = {}; state.act = 0; state.q = 0;
       SFX.unlock();
       go('actIntro');
@@ -916,7 +915,7 @@
         return `<div class="stack" style="gap:12px">
           <div class="feedback good show" id="jigsawComplete" style="font-size:17px">
             <span aria-hidden="true">🧩</span>
-            <div><b>엽서 복원 완료! 다음 단서로 이동합니다.</b><br><span class="dim small">아홉 조각이 모두 제자리를 찾았다.</span></div>
+            <div><b>엽서 복원 완료! 다음 단서로 이동합니다.</b><br><span class="dim small">스물다섯 조각이 모두 제자리를 찾았다.</span></div>
           </div>
           <div class="row"><button class="btn btn-primary" id="btnNext" type="button">다음 문제 →</button></div>
           ${jigsawDoneHTML(q)}
@@ -1036,11 +1035,11 @@
     </div>`;
   }
 
-  /* ---------- 힌트 UI (2분·오답 3회 해금 + 2단계) ----------
-     문제 진입 후 2분(120초) 또는 오답 3회 중 먼저 도달하면 카운트다운 배지가 사라지고
+  /* ---------- 힌트 UI (문제 시작 5분·결정적 단서 8분 해금 + 2단계) ----------
+     문제 진입 후 5분(300초)이 지나면 카운트다운 배지가 사라지고
      큰 버튼(🎬 영상 힌트 · 💡 힌트 보기)이 펄스와 함께 등장한다.
      💡 힌트 보기: 핵심 1줄 → 결정적 단서, 딱 2단계.
-     결정적 단서는 첫 힌트를 본 뒤 2분 추가 경과 또는 오답 3회 추가 누적 시 열린다. */
+     결정적 단서는 문제 시작(진입) 후 8분(480초)이 지나면 1차 패널 안에서 열린다. 오답 횟수 조건은 없다. */
   function hintStage(q) {
     const h = state.hints[q.id];
     if (!h) return 0;
@@ -1057,30 +1056,22 @@
 
   function hintWrongCount(q) { return (state.wrong && state.wrong[q.id]) || 0; }
 
-  // 첫 힌트(영상 포함): 진입 2분 경과 또는 오답 3회
+  // 첫 힌트(영상 포함): 문제 진입 후 5분(300초) 경과 시 열림
   function hintRemainMs(q) {
     if (state.hintInstant) return 0;
     if (state.hintReady && state.hintReady[q.id]) return 0;
     if (hintStage(q) > 0) return 0;          // 이미 힌트를 연 문제는 버튼 유지
-    if (hintWrongCount(q) >= HINT_WRONG_NEED) return 0;
     const t0 = state.qEnter[q.id] || Date.now();
     return Math.max(0, HINT_DELAY_MS - (Date.now() - t0));
   }
 
-  // 두 번째 힌트(결정적 단서): 첫 힌트 공개 후 2분 추가 경과 또는 오답 3회 추가 누적
+  // 두 번째 힌트(결정적 단서): 문제 진입 후 8분(480초) 경과 시 열림 — 문제 시작 시각 기준
   function hint2RemainMs(q) {
     if (state.hintInstant) return 0;
     if (state.hintReady && state.hintReady[q.id]) return 0;
     if (hintStage(q) >= 2) return 0;
-    const base = (state.hintWrongBase && state.hintWrongBase[q.id]) || 0;
-    if (hintWrongCount(q) - base >= HINT2_WRONG_NEED) return 0;
-    const t = state.hintAt && state.hintAt[q.id];
-    if (!t) return HINT2_DELAY_MS;
-    return Math.max(0, HINT2_DELAY_MS - (Date.now() - t));
-  }
-  function hint2WrongLeft(q) {
-    const base = (state.hintWrongBase && state.hintWrongBase[q.id]) || 0;
-    return Math.max(0, Math.min(HINT2_WRONG_NEED, base + HINT2_WRONG_NEED - hintWrongCount(q)));
+    const t0 = state.qEnter[q.id] || Date.now();
+    return Math.max(0, HINT2_TOTAL_MS - (Date.now() - t0));
   }
 
   function hintsHTML(q) {
@@ -1088,9 +1079,8 @@
     const watch = v ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id) : '';
     const remain = hintRemainMs(q);
     const locked = remain > 0;
-    const wc = Math.min(hintWrongCount(q), HINT_WRONG_NEED);
-    return `<div class="hint-zone${locked ? ' is-locked' : ' is-ready'}" id="hintZone" data-hint-delay="${HINT_DELAY_SEC}" data-hint-wrong="${HINT_WRONG_NEED}">
-      <div class="hint-countdown" id="hintCountdown" role="status" aria-live="off"${locked ? '' : ' hidden'}><span class="hc-ico" aria-hidden="true">⏳</span> 힌트 열림까지 <b id="hintCountdownTime">${fmtCountdown(remain)}</b><span class="hc-sub"> · 오답 <span id="hintCountdownWrong">${wc}</span>/${HINT_WRONG_NEED}</span></div>
+    return `<div class="hint-zone${locked ? ' is-locked' : ' is-ready'}" id="hintZone" data-hint-delay="${HINT_DELAY_SEC}" data-hint2-total="${HINT2_TOTAL_SEC}">
+      <div class="hint-countdown" id="hintCountdown" role="status" aria-live="off"${locked ? '' : ' hidden'}><span class="hc-ico" aria-hidden="true">⏳</span> 힌트 열림까지 <b id="hintCountdownTime">${fmtCountdown(remain)}</b></div>
       <div class="hint-bar${v ? ' has-video' : ''}${locked ? '' : ' hint-reveal'}" id="hintBar" role="group" aria-label="힌트"${locked ? ' hidden' : ''}>
         ${v ? `<button class="hint-btn video-hint-btn" type="button" id="btnVideoToggle" aria-expanded="false" aria-controls="videoPanel"><span class="hint-ico" aria-hidden="true">🎬</span><span class="hint-lbl" id="btnVideoLabel">영상 힌트</span></button>` : ''}
         <button class="hint-btn hint-main-btn" type="button" id="btnHintMain" aria-expanded="false" aria-controls="hintPanel"><span class="hint-ico" aria-hidden="true">💡</span><span class="hint-lbl" id="btnHintLabel">힌트 보기</span></button>
@@ -1120,13 +1110,12 @@
       const finalText = st >= 2 ? decryptText('hint3|' + q.id, q.hint3) : '';
       const remain2 = st === 1 ? hint2RemainMs(q) : 0;
       const locked2 = st === 1 && remain2 > 0;
-      const wr2 = hint2WrongLeft(q);
       content.innerHTML = `
         <div class="hint-step on"><span class="hint-tag">💡 핵심 힌트</span><p class="hint-text">${esc(core)}</p></div>
         ${st >= 2
           ? `<div class="hint-step final on"><span class="hint-tag amber">🔎 결정적 단서</span><p class="hint-text">${esc(finalText)}</p></div>`
           : locked2
-            ? `<button type="button" class="btn btn-sm btn-final-hint is-locked" id="btnHintFinal" aria-disabled="true">🔎 결정적 단서 잠김 — ⏳ <span id="hint2Countdown">${fmtCountdown(remain2)}</span> · 오답 <span id="hint2Wrong">${wr2}</span>/${HINT2_WRONG_NEED} 더</button><p class="muted small" style="margin:0">결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답을 3회 더 내면 열립니다.</p>`
+            ? `<button type="button" class="btn btn-sm btn-final-hint is-locked" id="btnHintFinal" aria-disabled="true">🔎 결정적 단서 잠김 — ⏳ <span id="hint2Countdown">${fmtCountdown(remain2)}</span></button><p class="muted small" style="margin:0">결정적 단서는 문제 시작 8분 뒤 열립니다.</p>`
             : `<button type="button" class="btn btn-sm btn-final-hint" id="btnHintFinal">🔎 결정적 단서 보기 (한 번 더!)</button>`}`;
       panel.classList.add('open');
     }
@@ -1141,16 +1130,10 @@
   function revealHintStage(q, idx) {
     if (!Array.isArray(state.hints[q.id])) state.hints[q.id] = [false, false];
     if (idx === 1 && hint2RemainMs(q) > 0) {
-      toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
+      toast('결정적 단서는 문제 시작 8분 뒤 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
       return;
     }
     if (state.hints[q.id][idx]) return;
-    if (idx === 0 && !(state.hintAt && state.hintAt[q.id])) {
-      if (!state.hintAt) state.hintAt = {};
-      if (!state.hintWrongBase) state.hintWrongBase = {};
-      state.hintAt[q.id] = Date.now();
-      state.hintWrongBase[q.id] = hintWrongCount(q);
-    }
     state.hints[q.id][idx] = true;
     state.hintsUsed += 1;
     save(); renderHud();
@@ -1169,21 +1152,19 @@
       if (btn.getAttribute('aria-disabled') === 'true') renderHintPanel(q);
       return;
     }
-    const c = $('#hint2Countdown'), w = $('#hint2Wrong');
+    const c = $('#hint2Countdown');
     if (c) { const t = fmtCountdown(remain2); if (c.textContent !== t) c.textContent = t; }
-    if (w) { const t = String(hint2WrongLeft(q)); if (w.textContent !== t) w.textContent = t; }
   }
 
   // 힌트 해금 확인 · 카운트다운 갱신 (setInterval 250ms)
   function updateHintTimer() {
     if (state.phase !== 'question' || ui.solved) return;
     const q = currentQ(); if (!q) return;
-    const cd = $('#hintCountdown'), tm = $('#hintCountdownTime'), wcEl = $('#hintCountdownWrong'), bar = $('#hintBar'), zone = $('#hintZone');
+    const cd = $('#hintCountdown'), tm = $('#hintCountdownTime'), bar = $('#hintBar'), zone = $('#hintZone');
     if (!cd || !bar) return;
     const remain = hintRemainMs(q);
     if (remain > 0) {
       if (tm) { const txt = fmtCountdown(remain); if (tm.textContent !== txt) tm.textContent = txt; }
-      if (wcEl) { const txt = String(Math.min(hintWrongCount(q), HINT_WRONG_NEED)); if (wcEl.textContent !== txt) wcEl.textContent = txt; }
       return;
     }
     if (!bar.hidden) { updateHint2UI(q); return; }   // 이미 열려 있다 — 2번째 힌트 카운트다운만 갱신
@@ -1194,8 +1175,7 @@
     bar.classList.add('hint-reveal', 'hint-pulse');
     if (zone) { zone.classList.remove('is-locked'); zone.classList.add('is-ready'); }
     SFX.hint();
-    const byTime = (Date.now() - (state.qEnter[q.id] || Date.now())) >= HINT_DELAY_MS;
-    toast(byTime ? '⏳ 2분 경과 — 힌트 버튼이 열렸다!' : '✖ 오답 3회 — 힌트 버튼이 열렸다!');
+    toast('⏳ 5분 경과 — 힌트 버튼이 열렸다!');
     window.setTimeout(() => { const b = $('#hintBar'); if (b) b.classList.remove('hint-pulse'); }, 3400);
   }
 
@@ -1207,7 +1187,7 @@
       else if (st === 1) {
         const p = $('#hintPanel');
         if (p && !p.classList.contains('open')) { p.classList.add('open'); btnHint.setAttribute('aria-expanded', 'true'); SFX.click(); return; }
-        if (hint2RemainMs(q) > 0) { toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)'); return; }
+        if (hint2RemainMs(q) > 0) { toast('결정적 단서는 문제 시작 8분 뒤 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)'); return; }
         revealHintStage(q, 1);
       }
       else {
@@ -1223,7 +1203,7 @@
       if (fin) {
         e.preventDefault();
         if (fin.getAttribute('aria-disabled') === 'true') {
-          toast('결정적 단서는 핵심 힌트를 본 뒤 2분이 지나거나 오답 3회를 더 내면 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
+          toast('결정적 단서는 문제 시작 8분 뒤 열립니다 (' + fmtCountdown(hint2RemainMs(q)) + ' 남음)');
           return;
         }
         revealHintStage(q, 1);
@@ -1292,8 +1272,6 @@
     const ai = state.act, act = DATA.acts[ai], q = act.questions[state.q];
     if (!state.qEnter[q.id]) { state.qEnter[q.id] = Date.now(); save(); }
     if (!state.hints[q.id]) state.hints[q.id] = [false, false];
-    if (!state.hintAt) state.hintAt = {};
-    if (!state.hintWrongBase) state.hintWrongBase = {};
     initUiForQuestion(q);
 
     setScreen(`
@@ -2185,7 +2163,7 @@
   }
 
   /* ----- 낱말 카드 조립 (a1q8) ----- */
-  /* ----- 1단계: 조각난 엽서 복원 (3×3 탭 교환 퍼즐, a1q8) ----- */
+  /* ----- 1단계: 조각난 엽서 복원 (5×5 탭 교환 퍼즐, a1q8) ----- */
   function jigsawState(q) {
     const jg = q.jigsaw; if (!jg) return null;
     const n = (jg.cols || 3) * (jg.rows || 3);
@@ -2223,7 +2201,7 @@
     const isJigOnly = q.inputType === 'jigsaw';
     return `<div class="jigsaw-wrap" id="jigsawWrap">
       <div class="jigsaw-head"><span class="kicker">${isJigOnly ? '조각난' : '1단계 · 조각난'} ${isPostcard ? '엽서' : '사진'} 복원</span><span class="muted small">두 조각을 차례로 탭하면 자리가 바뀝니다 · ${cols}×${rows} (${cols * rows}조각)</span></div>
-      <div class="jigsaw-grid${solved ? ' solved' : ''}" id="jigsawGrid" style="--jc:${cols};--jr:${rows};--ja:${Number(jg.aspect) || (cols === 4 ? 0.571 : 1.5)}" role="group" aria-label="조각 그림 퍼즐 ${rows}행 ${cols}열">${jigsawTilesHTML(q)}</div>
+      <div class="jigsaw-grid cols-${cols}${solved ? ' solved' : ''}" id="jigsawGrid" style="--jc:${cols};--jr:${rows};--ja:${Number(jg.aspect) || (cols === 4 ? 0.571 : 1.5)}" role="group" aria-label="조각 그림 퍼즐 ${rows}행 ${cols}열">${jigsawTilesHTML(q)}</div>
       ${solved
         ? (isJigOnly ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료! 다음 단서로 이동합니다.</b></div>' : (isPostcard ? '<div class="jigsaw-done" id="jigsawDone" role="status"><b>✅ 엽서 복원 완료!</b> 아래 26장 낱말 카드에서 단서를 완성하라.</div>' : ''))
         : `<div class="jigsaw-foot"><span class="muted small" id="jigsawStatus">맞춘 조각 ${placedOk} / ${cols * rows} — 전부 복원하면 ${isJigOnly ? '엽서 복원 완료 화면' : (isPostcard ? '낱말 카드' : '선명한 사진과 정답 입력란')}이 열립니다.</span><button type="button" class="btn btn-sm" id="btnJigsawShuffle">조각 다시 섞기 ↻</button></div>`}
@@ -2408,7 +2386,7 @@
     toast('뺄 카드가 없다.');
   }
 
-  /* ----- 미술관 미로 게임 (a1q9) — 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 2개 ----- */
+  /* ----- 미술관 미로 게임 (a1q9) — 15×15 · 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 3개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
   function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
   function mazeFresh(q) {
@@ -2481,7 +2459,7 @@
         <span class="maze-keys${open ? ' open' : ''}" id="mazeKeys" aria-live="polite">🔑 봉인 열쇠 <b>${got}/${total}</b>${open ? ' · 출구가 열렸다!' : ''}</span>
         <span class="small maze-rule">손전등 시야 ${mazeFogRadius(q)}칸 · 한 번에 한 칸씩 · 벽 통과 금지</span>
       </div>
-      <div class="maze-grid maze-lg" style="grid-template-columns:repeat(${C}, 1fr)" role="grid" aria-label="미술관 미로 ${R}×${C} — 손전등 시야 제한">${cells}</div>
+      <div class="maze-grid maze-lg${R >= 15 || C >= 15 ? ' maze-xl' : ''}" style="grid-template-columns:repeat(${C}, 1fr)" role="grid" aria-label="미술관 미로 ${R}×${C} — 손전등 시야 제한">${cells}</div>
       <div class="maze-controls">
         <div class="dpad" role="group" aria-label="방향 버튼">
           <button type="button" class="dp up" data-mdir="up" aria-label="위로">▲</button>
@@ -3273,8 +3251,8 @@
           <button class="btn btn-sm btn-danger" id="tpWipe" type="button">전체 초기화</button>
         </div>
         <div class="row" style="margin-top:10px">
-          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 2분·오답 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
-          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 2분 리셋</button>
+          <button class="btn btn-sm" id="tpHintInstant" type="button">${state.hintInstant ? '🔒 힌트 5·8분 잠금 복원' : '💡 힌트 즉시 열기 (전체)'}</button>
+          <button class="btn btn-sm" id="tpHintReset" type="button">⏱ 현재 문제 힌트 5분 리셋</button>
           <span class="small muted" style="align-self:center">힌트 해금까지 <b style="color:var(--amber); font-size:16px" id="tpHintStat">${curQ ? (curCd > 0 ? curCd + '초' : '열림') : '문제 화면 아님'}</b>${state.hintInstant ? ' · 전체 즉시 열기 ON' : ''}</span>
         </div>
       </div>
@@ -3316,7 +3294,7 @@
     // 힌트 즉시 열기(전체) 토글 · 현재 문제 5분 타이머 리셋 (교사용 시간 검증)
     $('#tpHintInstant').addEventListener('click', () => {
       state.hintInstant = !state.hintInstant; save();
-      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 2분을 기다리지 않고 버튼이 보입니다.' : '힌트 잠금 복원 — 문제 진입 후 2분이 지나거나 오답 3회 시 열립니다.');
+      toast(state.hintInstant ? '힌트 즉시 열기 ON — 모든 문제에서 5분을 기다리지 않고 버튼이 보입니다.' : '힌트 잠금 복원 — 문제 진입 후 5분(결정적 단서 8분)이 지나면 열립니다.');
       openTeacherPanel();
       if (state.phase === 'question' && !ui.solved) render();
     });
@@ -3327,10 +3305,8 @@
       if (!state.hintReady) state.hintReady = {};
       state.hintReady[q.id] = false;
       state.qEnter[q.id] = Date.now();
-      if (state.wrong) state.wrong[q.id] = 0;
-      if (state.hintAt) state.hintAt[q.id] = 0;
       save(); closeModal(); render();
-      toast('현재 문제의 힌트 타이머를 2분으로 다시 시작했습니다.');
+      toast('현재 문제의 힌트 타이머를 5분으로 다시 시작했습니다.');
     });
     const jumpQ = (a, qi, forceHint) => {
       const qid = DATA.acts[a].questions[qi].id;
