@@ -103,6 +103,7 @@
 
   function normalize(s) {
     s = String(s == null ? '' : s).normalize('NFKC').toLowerCase();
+    s = s.replace(/中/g, '중');   // a2q7: 한자 ‘中’로 답해도 ‘중’으로 인정 (기존 문항 정답 해시에는 영향 없음)
     return s.replace(/[^a-z0-9가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
   }
 
@@ -155,9 +156,10 @@
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
     tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null,
+    colorGrid: null, crossGrid: null, stopwatch: null, borderMarks: null,
     lastWrong: {}, lastFeedback: null, certSaved: false
   };
-  const WIDGET_TYPES = ['tile', 'keypad', 'lunch', 'wordcards', 'maze'];
+  const WIDGET_TYPES = ['tile', 'keypad', 'lunch', 'wordcards', 'maze', 'colorGrid', 'crossGrid', 'stopwatch'];
 
   function loadState() {
     try {
@@ -762,6 +764,7 @@
     ui.dial = [];
     ui.sort = null;
     ui.tile = null; ui.pad = ''; ui.cipher = []; ui.lunch = null; ui.words = null; ui.maze = null; ui.alpha = []; ui.jigsawPicked = null; ui.safe = null;
+    ui.colorGrid = null; ui.crossGrid = null; ui.stopwatch = null; ui.borderMarks = null;
     if (q.inputType === 'codebuild' && q.parts) ui.compose = q.parts.map((p) => (p.kind === 'input' ? '' : null));
     if (q.inputType === 'multi' && q.parts) ui.compose = q.parts.map(() => null);
     if (q.gdpMatch) { ui.gdp = Array(q.gdpMatch.desc.length).fill(null); ui.gdpPick = null; }
@@ -775,6 +778,10 @@
     if (q.inputType === 'lunch') ui.lunch = lunchFresh(q);
     if (q.inputType === 'wordcards') ui.words = wordcardsFresh(q);
     if (q.inputType === 'maze') ui.maze = mazeLoad(q);
+    if (q.inputType === 'colorGrid') ui.colorGrid = q.colorGrid.cells.map(() => false);
+    if (q.inputType === 'crossGrid') ui.crossGrid = Array.from(q.crossGrid.letters).map(() => false);
+    if (q.inputType === 'stopwatch') ui.stopwatch = swFresh();
+    if (q.borderStatements) ui.borderMarks = q.borderStatements.map(() => 0);
     if (q.inputType === 'jigsaw' && jigsawIsSolved(q)) ui.solved = true;
   }
 
@@ -886,6 +893,215 @@
     }).join('')}</div>`;
   }
 
+  /* ----- 2026-12-27 신규: 색칠 표(a2q7) · 순위 보드(a2q8) · 국경 안내판(a2q9) · 소거 글자판(a3q7) · 스톱워치(a3q9) ----- */
+  function answerSubmitRow(q) {
+    return `<div class="answer-row">
+        <input class="input big" id="ansInput" type="text" placeholder="${esc(q.placeholder || '정답을 입력')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="정답 입력">
+        <button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button>
+      </div>`;
+  }
+
+  /* a2q7: 7×5 참가국 명단 — 칸을 탭해 색칠 표시(정오 판정 없음) */
+  function colorGridHTML(q) {
+    const G = q.colorGrid; const st = ui.colorGrid || G.cells.map(() => false);
+    const cells = G.cells.map((name, i) => `<button type="button" class="cg-cell${st[i] ? ' on' : ''}" data-cg="${i}" aria-pressed="${st[i] ? 'true' : 'false'}" aria-label="${esc(name)} 칸${st[i] ? ' — 색칠됨' : ''}">${esc(name)}</button>`).join('');
+    return `<div class="cg-wrap" id="colorGrid">
+      <div class="cg-head"><span class="kicker">참가국 명단 · 7×5</span><span class="muted small" id="cgCount">색칠한 칸 ${st.filter(Boolean).length} / ${G.cells.length}</span></div>
+      <div class="cg-grid" id="cgGrid" style="grid-template-columns:repeat(${G.cols},minmax(0,1fr))" role="group" aria-label="참가국 명단 색칠 표 (7줄 5칸)">${cells}</div>
+      <div class="row"><button class="btn btn-sm" id="btnCgReset" type="button">색칠 모두 지우기 ↻</button></div>
+      <p class="muted small">동아시아·중앙아시아·남부아시아에 속한 국가 칸을 탭해 색칠 표시해 보라(다시 탭하면 지워진다). 종이 활동지의 7×5 색칠 격자와 같은 배치다.</p>
+    </div>`;
+  }
+  function updateCgDom(q) {
+    const G = q.colorGrid; const st = ui.colorGrid || [];
+    $$('[data-cg]', screen).forEach((b) => {
+      const i = Number(b.dataset.cg);
+      b.classList.toggle('on', !!st[i]);
+      b.setAttribute('aria-pressed', st[i] ? 'true' : 'false');
+      b.setAttribute('aria-label', G.cells[i] + ' 칸' + (st[i] ? ' — 색칠됨' : ''));
+    });
+    const cnt = $('#cgCount'); if (cnt) cnt.textContent = `색칠한 칸 ${st.filter(Boolean).length} / ${G.cells.length}`;
+  }
+
+  /* a3q7: 7×8 기후 낱말 글자판 — 칸을 탭해 지우기(취소선) · 남은 글자 미리보기 */
+  function crossGridHTML(q) {
+    const G = q.crossGrid; const letters = Array.from(G.letters); const st = ui.crossGrid || letters.map(() => false);
+    const cells = letters.map((ch, i) => `<button type="button" class="xg-cell${st[i] ? ' struck' : ''}" data-xg="${i}" aria-pressed="${st[i] ? 'true' : 'false'}" aria-label="${i + 1}번째 칸 ${esc(ch)}${st[i] ? ' — 지움' : ''}">${esc(ch)}</button>`).join('');
+    const remain = letters.filter((_, i) => !st[i]).join('');
+    return `<div class="xg-wrap" id="crossGrid">
+      <div class="xg-head"><span class="kicker">기후 낱말 글자판 · 7×8</span><span class="muted small">온대·냉대 기후 관련 낱말을 찾아 탭해 지우세요 (다시 탭하면 복원)</span></div>
+      <div class="xg-grid" id="xgGrid" style="grid-template-columns:repeat(${G.cols},minmax(0,1fr))" role="group" aria-label="기후 낱말 글자판 (7줄 8칸)">${cells}</div>
+      <div class="xg-remain" id="xgRemain"><span class="muted small">지우고 남은 글자</span><span class="xg-remain-text" id="xgRemainText">${remain ? esc(remain) : '—'}</span><span class="muted small" id="xgRemainCount">${letters.length - st.filter(Boolean).length}칸</span></div>
+      <div class="row"><button class="btn btn-sm" id="btnXgReset" type="button">지운 칸 모두 되돌리기 ↻</button></div>
+      <p class="muted small">낱말을 읽는 방향(왼쪽→오른쪽, 위→아래)은 화면 그대로다. 칸을 탭하면 줄이 그어지고, 남은 글자를 왼쪽 위부터 차례대로 이어 읽으면 질문 문장이 된다.</p>
+    </div>`;
+  }
+  function updateXgDom(q) {
+    const letters = Array.from(q.crossGrid.letters); const st = ui.crossGrid || [];
+    $$('[data-xg]', screen).forEach((b) => {
+      const i = Number(b.dataset.xg);
+      b.classList.toggle('struck', !!st[i]);
+      b.setAttribute('aria-pressed', st[i] ? 'true' : 'false');
+      b.setAttribute('aria-label', `${i + 1}번째 칸 ${letters[i]}${st[i] ? ' — 지움' : ''}`);
+    });
+    const remain = letters.filter((_, i) => !st[i]);
+    const rt = $('#xgRemainText'); if (rt) rt.textContent = remain.length ? remain.join('') : '—';
+    const rc = $('#xgRemainCount'); if (rc) rc.textContent = remain.length + '칸';
+  }
+
+  /* a2q8: 9장 순위 카드 보드 */
+  function rankBoardHTML(q) {
+    const B = q.rankBoard || { cards: [] };
+    const cards = B.cards.map((c, i) => `<div class="rb-card" data-rb="${i}">
+        <div class="rb-title">${esc(c.title)} <span>${esc(c.year || '')}</span></div>
+        <table class="rb-table"><tbody>${c.rows.map((r) => `<tr${r[1] == null ? ' class="rb-blank"' : ''}><th scope="row">${esc(r[0])}</th><td class="rb-name">${r[1] == null ? '<span class="rb-q" aria-label="빈칸">?</span>' : esc(r[1])}</td><td class="rb-val">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table>
+        <div class="rb-src">자료: ${esc(c.src || '')}</div>
+      </div>`).join('');
+    return `<div class="rb-wrap" id="rankBoard">
+      <div class="rb-head"><span class="kicker">세계 순위 자료 보드 · 9장</span><span class="muted small">${esc(B.note || '')}</span></div>
+      <div class="rb-grid">${cards}</div>
+    </div>`;
+  }
+
+  /* a2q9: 국경선 철조망 안내문 0~9 — 문장을 눌러 ○/✕ 메모 (선택 사항, 판정은 다이얼) */
+  function borderStatementsHTML(q) {
+    const st = ui.borderMarks || q.borderStatements.map(() => 0);
+    return `<div class="bl-wrap" id="borderList">
+      <div class="bl-head"><span class="kicker">증거물 B-9 · 국경선 철조망 안내판</span><span class="muted small">문장을 눌러 ○ / ✕ 메모 (정답 판정은 아래 4자리 다이얼)</span></div>
+      ${q.borderStatements.map((s, i) => `<button type="button" class="bl-row${st[i] === 1 ? ' o' : ''}${st[i] === 2 ? ' x' : ''}" data-bmark="${i}" aria-pressed="${st[i] ? 'true' : 'false'}"><span class="bl-no">${i}</span><span class="bl-txt">${esc(s)}</span><span class="bm-tag" aria-hidden="true">${st[i] === 1 ? '○' : (st[i] === 2 ? '✕' : '−')}</span></button>`).join('')}
+    </div>`;
+  }
+
+  /* a3q9: 합계출산율 스톱워치 (목표 02.10초 · 허용 ±0.05초) */
+  function swFresh() { return { running: false, startAt: 0, elapsedMs: 0, attempts: [], last: null, raf: 0 }; }
+  function fmtSwCs(cs) {
+    cs = Math.max(0, Math.round(cs));
+    return String(Math.floor(cs / 100)).padStart(2, '0') + '.' + String(cs % 100).padStart(2, '0');
+  }
+  function swBounds(q) {
+    const S = q.stopwatch || { target: 2.1, tol: 0.05 };
+    return { lo: Math.round((S.target - S.tol) * 100), hi: Math.round((S.target + S.tol) * 100), S };
+  }
+  function swDeltaText(cs, q) {
+    const { lo, hi, S } = swBounds(q);
+    const d = cs - Math.round(S.target * 100);
+    if (cs >= lo && cs <= hi) return { cls: 'ok', txt: d === 0 ? '목표와 0.00초 정확히 일치' : (d > 0 ? `목표보다 +${(d / 100).toFixed(2)}초 (허용 범위 안)` : `목표보다 −${(Math.abs(d) / 100).toFixed(2)}초 (허용 범위 안)`) };
+    if (cs > hi) return { cls: 'slow', txt: `목표보다 ${(d / 100).toFixed(2)}초 느림` };
+    return { cls: 'fast', txt: `목표보다 ${(Math.abs(d) / 100).toFixed(2)}초 빠름` };
+  }
+  function swAttemptRows(q) {
+    const st = ui.stopwatch; if (!st || !st.attempts.length) return '';
+    const rows = st.attempts.slice().reverse().map((a) => {
+      const j = swDeltaText(a.cs, q);
+      let prevTxt = '';
+      if (a.prevCs != null) {
+        const d = a.cs - a.prevCs;
+        prevTxt = d === 0 ? ' · 직전과 동일' : (d > 0 ? ` · 직전보다 ${(d / 100).toFixed(2)}초 느림` : ` · 직전보다 ${(-d / 100).toFixed(2)}초 빠름`);
+      }
+      return `<li class="sw-row ${j.cls}"><span class="sw-n">${a.n}차</span><b class="sw-t">${fmtSwCs(a.cs)}</b><span class="sw-d">${esc(j.txt + prevTxt)}</span></li>`;
+    }).join('');
+    return `<ol class="sw-list" id="swList" aria-label="도전 기록">${rows}</ol>`;
+  }
+  function swStatusHTML(q) {
+    const st = ui.stopwatch; const S = q.stopwatch; const tgt = fmtSwCs(Math.round(S.target * 100));
+    if (st.running) return `<div class="sw-status running" id="swStatus">● 기록 중… 목표 ${tgt}초 직전에 정지!</div>`;
+    if (!st.last) return `<div class="sw-status" id="swStatus">▶ 시작을 누르면 00.00부터 출발한다. 목표 <b>${tgt}초</b>에 정지 (허용 ±${S.tol}초)</div>`;
+    const j = swDeltaText(st.last.cs, q);
+    return `<div class="sw-status ${j.cls}" id="swStatus">${st.last.n}차 시도 — <b>${fmtSwCs(st.last.cs)}초</b> · ${esc(j.txt)}</div>`;
+  }
+  function stopwatchHTML(q) {
+    const S = q.stopwatch; const st = ui.stopwatch || swFresh();
+    const tgtCs = Math.round(S.target * 100);
+    const disp = st.running ? '00.00' : fmtSwCs(Math.round(st.elapsedMs / 10));
+    const cls = st.running ? ' running' : (st.last ? ' ' + swDeltaText(st.last.cs, q).cls : '');
+    return `<div class="sw-wrap" id="swWrap">
+      <div class="sw-info">
+        <div class="sw-card"><span class="k">${esc(String(S.koreaYear || 2024))}년 대한민국 합계출산율</span><b>${esc(String(S.koreaRate != null ? S.koreaRate : 0.75))}명</b></div>
+        <div class="sw-card goal"><span class="k">인구 유지에 필요한 합계출산율</span><b>${fmtSwCs(tgtCs)}명</b></div>
+      </div>
+      <div class="sw-goal">목표 <b>${fmtSwCs(tgtCs)}초</b> <span>허용 오차 ±${S.tol}초 (${fmtSwCs(Math.round((S.target - S.tol) * 100))} ~ ${fmtSwCs(Math.round((S.target + S.tol) * 100))})</span></div>
+      <div class="sw-display${cls}" id="swDisplay" role="timer" aria-live="off">${disp}</div>
+      ${swStatusHTML(q)}
+      <button type="button" class="sw-btn${st.running ? ' stop' : ''}" id="btnSw">${st.running ? '■ 정지' : (st.last ? '↻ 다시 도전' : '▶ 시작')}</button>
+      ${swAttemptRows(q)}
+      <div class="sw-teacher">
+        <label class="muted small" for="swTeacherInput">교사 확인용 코드</label>
+        <div class="row"><input class="input" id="swTeacherInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="교사용 코드" aria-label="교사 확인용 코드"><button class="btn btn-sm" id="btnSwTeacher" type="button">확인</button></div>
+      </div>
+      <p class="muted small">시작 버튼을 누르면 시계가 0.01초 단위로 올라간다. 목표 시간에 닿는 순간 ‘정지’를 누르면 판정 — 허용 범위 안이면 초록빛과 함께 마지막 문이 열린다. 횟수 제한 없이 다시 도전할 수 있다.</p>
+    </div>`;
+  }
+  function stopwatchSolvedHTML(q) {
+    const st = ui.stopwatch; const rec = (st && st.last) ? st.last : { cs: Math.round(q.stopwatch.target * 100), n: 1 };
+    return `<div class="stack" style="gap:12px">
+      <div class="sw-success" id="swSuccess">
+        <span class="sw-success-ico" aria-hidden="true">⏱</span>
+        <div><b>성공! ${fmtSwCs(rec.cs)}초에 정지!</b><br><span class="dim small">합계출산율 2.1명 — 인구가 유지되는 시간에 정확히 멈췄다. ${rec.n}번 만의 성공이다. 마지막 문이 열린다…</span></div>
+      </div>
+      ${swAttemptRows(q)}
+      <div class="row" style="margin-top:4px"><button class="btn btn-primary" id="btnNext" type="button">다음 →</button></div>
+    </div>`;
+  }
+  function swToggle(q, act) {
+    const st = ui.stopwatch; if (!st || ui.solved) return;
+    if (!st.running) {
+      st.running = true; st.startAt = performance.now(); st.elapsedMs = 0;
+      SFX.click(); refreshAnswerArea(q);
+      const tick = () => {
+        if (!ui.stopwatch || ui.stopwatch !== st || !st.running) return;
+        if (state.phase !== 'question' || !currentQ() || currentQ().id !== q.id) { st.running = false; return; }
+        const ms = performance.now() - st.startAt;
+        const el = $('#swDisplay');
+        if (el) el.textContent = fmtSwCs(Math.floor(ms / 10));
+        st.raf = requestAnimationFrame(tick);
+      };
+      st.raf = requestAnimationFrame(tick);
+    } else {
+      swStop(q, act);
+    }
+  }
+  function swStop(q, act) {
+    const st = ui.stopwatch; if (!st || !st.running) return;
+    const ms = performance.now() - st.startAt;
+    st.running = false;
+    if (st.raf) cancelAnimationFrame(st.raf);
+    const cs = Math.round(ms / 10);
+    const { lo, hi } = swBounds(q);
+    const ok = cs >= lo && cs <= hi;
+    const prevCs = st.attempts.length ? st.attempts[st.attempts.length - 1].cs : null;
+    const rec = { n: st.attempts.length + 1, cs, ok, prevCs };
+    st.attempts.push(rec); st.last = rec; st.elapsedMs = cs * 10;
+    if (ok) {
+      ui.solved = true; ui.lastFeedback = null;
+      state.solvedAt[q.id] = Date.now();
+      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+      if (state.q + 1 >= act.questions.length && state.act === DATA.acts.length - 1) state.endedAt = Date.now();
+      save(); SFX.unlock(); render(); playSolveFx();
+    } else {
+      SFX.warn();
+      refreshAnswerArea(q);
+      playWrongFx();
+    }
+  }
+  function swTeacherCheck(q, act) {
+    const inp = $('#swTeacherInput'); const v = inp ? inp.value.trim() : '';
+    if (!v) return;
+    if (SHA256(v) === DATA.teacher.hash) {
+      sessionTeacherPass = v; unlockTeacher(v);
+      const st = ui.stopwatch; if (st) st.running = false;
+      state.solvedAt[q.id] = Date.now();
+      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+      SFX.unlock();
+      if (state.q + 1 < act.questions.length) {
+        state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
+        save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
+      } else {
+        if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
+        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go(state.act <= 1 ? 'sealBreak' : 'actClear');
+      }
+    } else { toast('교사 확인용 코드가 맞지 않다.'); if (inp) { inp.value = ''; inp.focus(); } }
+  }
+
   function sortPickHintHTML(q) {
     if (!ui.sort || !ui.sort.picked) return '카드를 탭해 고르면 노란 테두리로 들립니다 — 옮길 자리의 카드를 탭하세요.';
     const idx = ui.sort.order.indexOf(ui.sort.picked) + 1;
@@ -911,6 +1127,7 @@
 
   function answerAreaHTML(q) {
     if (ui.solved) {
+      if (q.inputType === 'stopwatch') return stopwatchSolvedHTML(q);
       if (q.inputType === 'jigsaw') {
         return `<div class="stack" style="gap:12px">
           <div class="feedback good show" id="jigsawComplete" style="font-size:17px">
@@ -945,6 +1162,9 @@
     if (q.inputType === 'jigsaw') return `<div class="stack" style="gap:12px">${jigsawHTML(q)}</div>`;
     if (q.inputType === 'wordcards') return wordcardsHTML(q);
     if (q.inputType === 'maze') return mazeHTML(q);
+    if (q.inputType === 'colorGrid') return `<div class="stack" style="gap:12px">${colorGridHTML(q)}${answerSubmitRow(q)}</div>`;
+    if (q.inputType === 'crossGrid') return `<div class="stack" style="gap:12px">${crossGridHTML(q)}${answerSubmitRow(q)}</div>`;
+    if (q.inputType === 'stopwatch') return stopwatchHTML(q);
     if (q.inputType === 'letterdial') {
       return `<div class="stack" style="gap:12px">
         ${alphaDialHTML(q)}
@@ -1000,7 +1220,8 @@
     }
     if (q.inputType === 'dial') {
       return `<div class="stack" style="gap:12px">
-        ${q.parts.map(partHTML).join('')}
+        ${q.borderStatements ? borderStatementsHTML(q) : ''}
+        ${(q.parts || []).map(partHTML).join('')}
         ${dialHTML(q)}
         <div class="row"><button class="btn btn-primary" id="btnSubmit" type="button">잠금 해제</button></div>
       </div>`;
@@ -1026,6 +1247,7 @@
       </div>`;
     }
     return `<div class="stack" style="gap:12px">
+      ${q.rankBoard ? rankBoardHTML(q) : ''}
       ${q.jigsaw ? jigsawDoneHTML(q) : ''}
       ${q.options ? optionList(q) : ''}
       <div class="answer-row">
@@ -1433,6 +1655,19 @@
       SFX.dialTick();
     }));
 
+    // a2q9 국경 안내판: 문장을 눌러 ○/✕ 메모 표시 (정답 판정은 아래 4자리 다이얼)
+    $$('[data-bmark]', screen).forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.bmark);
+      if (!ui.borderMarks) ui.borderMarks = q.borderStatements.map(() => 0);
+      ui.borderMarks[i] = (ui.borderMarks[i] + 1) % 3;
+      const m = ui.borderMarks[i];
+      b.classList.toggle('o', m === 1); b.classList.toggle('x', m === 2);
+      const tag = b.querySelector('.bm-tag');
+      if (tag) tag.textContent = m === 1 ? '○' : (m === 2 ? '✕' : '−');
+      b.setAttribute('aria-pressed', m ? 'true' : 'false');
+      SFX.click();
+    }));
+
     // 원형 금고 회전 다이얼 (a2q1)
     $$('[data-safe-dir]', screen).forEach((b) => b.addEventListener('click', () => onSafeTurn(b.dataset.safeDir)));
     const safeReset = $('#btnSafeReset');
@@ -1584,7 +1819,7 @@
       }
     } else if (q.inputType === 'dial') {
       value = ui.dial.join('');
-      if (SHA256(value) !== DATA.teacher.hash) {
+      if (SHA256(value) !== DATA.teacher.hash && q.parts && q.parts.length) {
         const missingOpt = q.parts.some((_, i) => {
           const sel = $$(`[data-part="${i}"].opt.sel`, screen); return sel.length === 0;
         });
@@ -2565,6 +2800,17 @@
       if (m.keys.length < mazeKeyTotal(q)) return { error: `봉인 열쇠가 더 필요하다 (${m.keys.length}/${mazeKeyTotal(q)})` };
       return { value: '탈출' };
     }
+    if (q.inputType === 'colorGrid') {
+      const inp = $('#ansInput'); const v = inp ? inp.value.trim() : '';
+      if (!v) { if (inp) inp.focus(); return { error: '드러난 한자가 들어간 나라 이름을 입력해 주세요.' }; }
+      return { value: v };
+    }
+    if (q.inputType === 'crossGrid') {
+      const inp = $('#ansInput'); const v = inp ? inp.value.trim() : '';
+      if (!v) { if (inp) inp.focus(); return { error: '질문에 답하는 나라 이름을 입력해 주세요.' }; }
+      return { value: v };
+    }
+    if (q.inputType === 'stopwatch') return { value: '' };
     return { value: '' };
   }
 
@@ -2646,7 +2892,36 @@
         const md = e.target.closest('[data-mdir]');
         if (md) { mazeMove(q, act, md.dataset.mdir); return; }
         if (e.target.closest('#btnMazeReset')) { ui.maze = mazeFresh(q); mazeSave(q); SFX.click(); refreshAnswerArea(q); toast('출발점으로 돌아왔다.'); return; }
+        return;
       }
+      if (q.inputType === 'colorGrid') {
+        const cg = e.target.closest('[data-cg]');
+        if (cg) {
+          const i = Number(cg.dataset.cg);
+          if (!ui.colorGrid) ui.colorGrid = q.colorGrid.cells.map(() => false);
+          ui.colorGrid[i] = !ui.colorGrid[i]; SFX.click(); updateCgDom(q); return;
+        }
+        if (e.target.closest('#btnCgReset')) { ui.colorGrid = q.colorGrid.cells.map(() => false); SFX.click(); updateCgDom(q); return; }
+        return;
+      }
+      if (q.inputType === 'crossGrid') {
+        const xg = e.target.closest('[data-xg]');
+        if (xg) {
+          const i = Number(xg.dataset.xg);
+          if (!ui.crossGrid) ui.crossGrid = Array.from(q.crossGrid.letters).map(() => false);
+          ui.crossGrid[i] = !ui.crossGrid[i]; SFX.click(); updateXgDom(q); return;
+        }
+        if (e.target.closest('#btnXgReset')) { ui.crossGrid = Array.from(q.crossGrid.letters).map(() => false); SFX.click(); updateXgDom(q); return; }
+        return;
+      }
+      if (q.inputType === 'stopwatch') {
+        if (e.target.closest('#btnSw')) { swToggle(q, act); return; }
+        if (e.target.closest('#btnSwTeacher')) { swTeacherCheck(q, act); return; }
+        return;
+      }
+    });
+    area.addEventListener('keydown', (e) => {
+      if (e.target && e.target.id === 'swTeacherInput' && e.key === 'Enter') { e.preventDefault(); swTeacherCheck(q, act); }
     });
   }
 
@@ -2757,7 +3032,7 @@
       vText: '벽에 걸린 낡은 열쇠가 자물쇠를 돌리자 철컥 — 무거운 철문이 열리고, 문 너머 붉은 봉인 2가 균열 끝에 산산조각 난다.',
       endKicker: 'SEAL 02 BROKEN', endTitle: '봉인 2가 부서졌다', nextLabel: '봉인 2 해제 확인 →',
       openKicker: 'SEAL 02 · OPEN', modalTitle: '봉인 2 해제',
-      modalText: '열쇠가 자물쇠에 들어가 철컥 돌아가고, 굳게 닫혔던 철문이 열렸다. 문 너머 붉은 봉인 2가 갈라지며 산산조각 났다.<br>ACT 2의 단서 6개를 모두 풀어 두 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
+      modalText: '열쇠가 자물쇠에 들어가 철컥 돌아가고, 굳게 닫혔던 철문이 열렸다. 문 너머 붉은 봉인 2가 갈라지며 산산조각 났다.<br>ACT 2의 단서 9개를 모두 풀어 두 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
     },
   ];
   function sealCfg(act) { return SEAL_CFG[act === 1 ? 1 : 0]; }
