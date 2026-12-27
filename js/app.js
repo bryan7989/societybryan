@@ -2386,7 +2386,7 @@
     toast('뺄 카드가 없다.');
   }
 
-  /* ----- 미술관 미로 게임 (a1q9) — 15×15 · 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 3개 ----- */
+  /* ----- 미술관 미로 게임 (a1q9) — 15×15 · 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 5개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
   function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
   function mazeFresh(q) {
@@ -2453,10 +2453,22 @@
       const label = isGoal ? (open ? '도착점 미술관 — 열림' : '도착점 미술관 — 잠김(봉인 열쇠 필요)') : (isKey && !keyGot ? '봉인 열쇠' : (isStart ? '출발점' : `길 ${r + 1}행 ${c + 1}열`));
       cells += `<button type="button" class="${cls}" data-mcell="${r},${c}" aria-label="${label}${isPlayer ? ' — 현재 위치' : ''}">${icon}</button>`;
     }
+    const remain = Math.max(0, total - got);
+    const justSpent = (m._lastSpent != null && performance.now() - (m._lastSpentAt || 0) < 1100) ? m._lastSpent : -1;
+    let keySlots = '';
+    for (let i = 0; i < total; i++) {
+      const spent = i >= remain;
+      keySlots += `<span class="mkey${spent ? ' spent' : ''}${spent && i === justSpent ? ' just' : ''}" aria-hidden="true">🔑</span>`;
+    }
     return `<div class="maze-wrap" id="mazeWrap">
       <div class="maze-hud">
         <span class="muted small">이동 <b style="color:var(--amber)">${m.steps}</b>칸</span>
-        <span class="maze-keys${open ? ' open' : ''}" id="mazeKeys" aria-live="polite">🔑 봉인 열쇠 <b>${got}/${total}</b>${open ? ' · 출구가 열렸다!' : ''}</span>
+        <div class="maze-keys${open ? ' open' : ''}" id="mazeKeys" aria-live="polite">
+          <span class="maze-keyicons" aria-hidden="true">${keySlots}</span>
+          <span class="maze-keycount">남은 열쇠 <b class="maze-x">×${remain}</b></span>
+          <span class="maze-keygot">획득 <b>${got}/${total}</b></span>
+          ${open ? `<span class="maze-open-badge">🔓 출구가 열렸다! (${got}/${total} 획득)</span>` : ''}
+        </div>
         <span class="small maze-rule">손전등 시야 ${mazeFogRadius(q)}칸 · 한 번에 한 칸씩 · 벽 통과 금지</span>
       </div>
       <div class="maze-grid maze-lg${R >= 15 || C >= 15 ? ' maze-xl' : ''}" style="grid-template-columns:repeat(${C}, 1fr)" role="grid" aria-label="미술관 미로 ${R}×${C} — 손전등 시야 제한">${cells}</div>
@@ -2492,8 +2504,9 @@
     const total = mazeKeyTotal(q);
     if (ch === 'K' && !m.keys.includes(key)) {
       m.keys.push(key); mazeSave(q);
-      if (m.keys.length >= total) { SFX.unlock(); toast(`🔑 ${m.keys.length}/${total} · 출구가 열렸다!`); }
-      else { SFX.hint(); toast(`🔑 봉인 열쇠 ${m.keys.length}/${total} 획득!`); }
+      m._lastSpent = total - m.keys.length; m._lastSpentAt = performance.now();
+      if (m.keys.length >= total) { SFX.unlock(); toast(`🔓 출구가 열렸다! (${m.keys.length}/${total} 획득)`); }
+      else { SFX.hint(); toast(`🔑 봉인 열쇠 ${m.keys.length}/${total} 획득! 남은 열쇠 ×${total - m.keys.length}`); }
       refreshAnswerArea(q); return;
     }
     if (ch === 'G') {
