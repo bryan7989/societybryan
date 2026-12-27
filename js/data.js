@@ -648,7 +648,7 @@ window.ESCAPE_DATA = {
     "poster": "assets/video/act3_unlock_poster.jpg",
     "kicker": "봉인 2 해제 · SEAL 02 OPEN",
     "title": "ACT 3 · 운양중 도서관 비밀 서고",
-    "text": "아메리카의 좌표는 미끼였다. 신호가 잡혔다 — 진짜 거점은 운양중학교 1층 도서관. 마지막 봉인이 기다린다.",
+    "text": "아메리카의 좌표는 미끼였다. 신호가 잡혔다 — 진짜 거점은 운양중학교 도서관 비밀 서고. 마지막 봉인이 기다린다.",
     "lines": [
      [
       7.28,
@@ -659,8 +659,8 @@ window.ESCAPE_DATA = {
       "마지막 흔적은 해외가 아니었어…"
      ],
      [
-      12.21,
-      "운양중학교 1층 도서관."
+      12.22,
+      "운양중학교 도서관 비밀 서고."
      ],
      [
       15.6,
@@ -1138,8 +1138,8 @@ window.ESCAPE_DATA = {
    "banner": "assets/img/act3_banner.jpg",
    "still": "assets/img/still_library_4f.webp",
    "stillAlt": "어두운 도서관 서가 사이, 손전등 불빛이 비밀 철문을 비추고 있다",
-   "stillCaption": "1층 도서관 · 손전등 불빛 너머의 비밀 철문",
-   "intro": "모든 신호가 다시 운양중학교 1층으로 모였다.\n마지막 봉인이 열리면, 선생님을 구할 수 있다.",
+   "stillCaption": "도서관 비밀 서고 · 손전등 불빛 너머의 비밀 철문",
+   "intro": "모든 신호가 다시 운양중학교 도서관으로 모였다.\n마지막 봉인이 열리면, 선생님을 구할 수 있다.",
    "clearStill": "assets/img/still_rescue_dawn.webp",
    "clearAlt": "비밀 서고의 문이 열리고 새벽빛 속에 선생님이 서 있다",
    "clearCaption": "구출 스틸 · 새벽빛이 쏟아지는 비밀 서고",
@@ -1198,7 +1198,7 @@ window.ESCAPE_DATA = {
     {
      "id": "a3q1",
      "title": "도서관은 어디에?",
-     "prompt": "운양중학교 건물 안내도(증거물 C-1). 정전으로 안내도가 어둠에 잠겼다. 안내도 위를 손가락(마우스)으로 문질러 작은 손전등 불빛으로 비추어, 곳곳에 넓게 흩어져 숨어 있는 세 글자를 찾아 왼쪽→오른쪽 순서로 읽어라. 그 글자가 가리키는 층에 비밀 서고로 통하는 도서관이 있다. 몇 층인가?",
+     "prompt": "운양중학교 건물 안내도(증거물 C-1). 정전으로 안내도가 어둠에 잠겼다. 안내도 위를 손가락(마우스)으로 문질러 작은 손전등 불빛으로 비춰 보라. 어둠 속에서 드러나는 단서가 가리키는 층은 몇 층인가?",
      "clues": [
       {
        "img": "assets/img/a3q1_map.webp",
@@ -1212,9 +1212,9 @@ window.ESCAPE_DATA = {
      "inputType": "text",
      "placeholder": "예: 3층",
      "hints": [
-      "정전으로 안내도가 어둡다. 안내도 위를 손가락(마우스)으로 천천히 문질러 작은 손전등 불빛으로 구석구석 비춰 보라. 밝은 노란 칸이 모여 글자를 이루고 있다."
+      "정전으로 안내도가 어둡다. 손전등을 천천히 옮겨 다니며 빛이 닿은 곳에 숨은 단서를 찾아라."
      ],
-     "hint3": "oa68XGtoJEe+OifVc3C0EdppbQffofsATlPoECsUB1hxnQ5VAPGuFBBamy6MMK4CYZiXk1WA2kpwjSlDKmOlAawcsbNsSR8CRGu9YTqZDhHnKFMMLURS+yil0UBf5e6CXMKaTgC9GwNNKHCizTEy/+59LDYvAUlMqpIsmTogrFLG+yvpnLnDLLWzVnWT/x+DvuMI9lyQZl/amq4O2dCfSANZ+1h/je0fCMAQkWOCwckmhF+IRCM4FtmEMPqG8X9IIEL57dLO1vfX1MX4zFfoRy0u974cpIgMCBVINyzkAPQtwI41rTTfVYLPIa+dGH1I3o+yYOgnzFQh1rjNY2NZQtRVEInUkBt0d6AFswFuBlqYqy729UMEr28OxWz5nvLV3jjMOXH3mdzLK/IL3jXm",
+     "hint3": "ppixXFZs7zi2blbM17z+C5g6dHtr43FEOmG+SSqAzD9RzqU3U9jyqmsGm1oxXBZoD6vU4UMU3ENIQV9nlmOEDW6h5Qo6FgZTO2kPYRKDCSHbL2QN7/gEqAnVbzwp0pAREHcGSB24GwNZNFiloYRcpPAOqnByAwE9lO2BxUAirFfmMGzR6P/GubuvS3O30x+DvtMJz1xcGX1PnZMl3/WDSAJk01h/jeoiDM4=",
      "hashes": [
       "0b7df0692f1ae58e53682502aeabc516026e053be96dfab57e377f20264c7f21",
       "20af2e45e35866cd1f34e50fd5eafda74d788071bf14617e65e375692704c7a7",

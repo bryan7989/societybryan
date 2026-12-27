@@ -2760,11 +2760,11 @@
     },
     {
       n: 2, src: 'assets/video/seal2_break.mp4', poster: 'assets/video/seal2_break_poster.jpg',
-      kicker: 'SEAL 02 · 봉인 해제', vKicker: 'SEAL 02 UNLOCK', vTitle: '열쇠가 자물쇠를 연다',
-      vText: '벽에 걸린 낡은 열쇠가 열쇠 구멍에 들어가 돌아가고, 철컥 — 자물쇠가 풀리며 무거운 문이 열린다.',
-      endKicker: 'SEAL 02 OPEN', endTitle: '문이 열렸다', nextLabel: '봉인 2 해제 확인 →',
+      kicker: 'SEAL 02 · 봉인 해제', vKicker: 'SEAL 02 UNLOCK', vTitle: '열쇠가 문을 열고, 봉인이 부서진다',
+      vText: '벽에 걸린 낡은 열쇠가 자물쇠를 돌리자 철컥 — 무거운 철문이 열리고, 문 너머 붉은 봉인 2가 균열 끝에 산산조각 난다.',
+      endKicker: 'SEAL 02 BROKEN', endTitle: '봉인 2가 부서졌다', nextLabel: '봉인 2 해제 확인 →',
       openKicker: 'SEAL 02 · OPEN', modalTitle: '봉인 2 해제',
-      modalText: '열쇠가 자물쇠에 들어가 철컥 돌아가고, 굳게 닫혔던 철문이 열렸다.<br>ACT 2의 단서 6개를 모두 풀어 두 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
+      modalText: '열쇠가 자물쇠에 들어가 철컥 돌아가고, 굳게 닫혔던 철문이 열렸다. 문 너머 붉은 봉인 2가 갈라지며 산산조각 났다.<br>ACT 2의 단서 6개를 모두 풀어 두 번째 봉인이 열렸다.<br>이제 다음 무대로 —',
     },
   ];
   function sealCfg(act) { return SEAL_CFG[act === 1 ? 1 : 0]; }
