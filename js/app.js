@@ -485,6 +485,7 @@
 
   function setScreen(html, wide) {
     screen.className = 'screen' + (wide ? ' wide' : '');
+    delete screen.dataset.qid;      // 문항별 스타일 훅(예: a1q7 단서 이미지 확대) 초기화
     screen.innerHTML = html;
     // 화면 전환 애니메이션 (페이드+슬라이드 업/줌) + 자식 순차 등장(stagger) 인덱스
     screen.classList.remove('screen-enter');
@@ -1316,6 +1317,7 @@
           ${ui.solved ? '' : hintsHTML(q)}
         </div>
       </div>`);
+    screen.dataset.qid = q.id;      // 현재 문항 id (style.css의 문항별 규칙용)
 
     bindQuestionEvents(q, act);
     restoreFeedback();
