@@ -1230,7 +1230,7 @@
       return `<div class="sort-wrap" id="sortWrap">
         <div class="sort-toast" id="sortToast" role="status" aria-live="polite"></div>
         <div class="sort-head">
-          <div class="muted small">지역 이름 <b style="color:var(--amber)">가나다순</b>으로 정렬하라</div>
+          <div class="muted small">정렬 기준: <b style="color:var(--amber)">${esc(q.sortRule || '지역 이름 가나다순')}</b></div>
           <div class="muted small" id="sortTimeLabel">남은 시간 ${q.sortTime || 90}초</div>
         </div>
         <div class="sort-timer" id="sortBar"><i></i></div>
