@@ -251,7 +251,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "여섯 조각은 모두 자모(자음·모음)다. 초성·종성에는 자음(ㄱ·ㅇ·ㅎ), 중성에는 모음(ㅏ·ㅗ)만 들어간다. 메모에 적힌 ‘강홍’은 자모를 뒤섞은 애너그램 — 같은 자모를 다시 짝지어 보라."
      ],
-     "hint3": "VbIB2tqQQpfpzy4uS6LVqwUGickQvDOFaZWpdefso2cwgO3Aw8sUYFiRWAtDCoR2jPUR0inOmWLtLhjSpu78EZ5HXvikkf8P+JpR6vQmB2fmn7SYtsF5qTQNmVJbwiNYrY1tnjJWzVPG89kmFJZoz1dQ+EbEPkzyVv6tpPyVo1iYhpbmrjUyBfDCE8MgLeFlCgq20GAIbkskP1epOJjah9X2Dgm0H176hg/KfuoaqobEgI6A75aavtOotHruP7fIf84ARnfDsjPlvwvdh2h8M4JmOdQY5xZhk5sR+biAIWUuctph2omYwuX7JcoSup1msvPxa1QyqZc4BkRJYp9w+tOlHtnUm1KNjsV7UzMHwoLYVBP6X7zmqaXC+zwpYC6TbUyy2Hlv1vc=",
+     "hint3": "XKMJEIC9IPvudyYgbqnasBrB98C3fl2S9V/7aVfivlsQt5dtp4wtqD6aDZdDCoR2jPsBHkb4EWXaCtSku143ar77nKu9Nt49lN1xIJoQsqytjiCfkfV+nhzB0k3lxQ1ErLldkPk77y+x4r5XNThoz3trMwrQnkrbfv6rsDfYi/Cfk7cs/hGjJce2XeJZS9DcAzydMjVkVCNRNgQJQvHAM9X2NTF4aWBSgTnifuoStoH9nEXm/yqdq8dk22xQN4LSV8Z4wg2uim5f6K6513u8sesTOYm8tXh24yZOSMMwVzYlOmQTsbgEDpD5RaUF+ygREKyMbcD4/YpgdEIX8vPNq6KHitngs5nFprvrOaRVUumiYp/9ZZjhvaEIpw6irF+56EudwHlO2jMklsmXiboHHGhkxHMndGgITVN/7eYxqwwib5QkCzw=",
      "hashes": [
       "fce088cae0e9817824e04e24eb79683d05af1696b2d884e6a61a161c2613580e"
      ],
@@ -415,7 +415,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "12월에 해가 저녁 8시가 넘어야 진다? 표에서 ‘낮 길이’와 ‘기온’이 모두 맞는 곳은 남반구다. 표의 도시는 남반구를 확인하는 참고 자료일 뿐, 정답 도시가 아니다."
      ],
-     "hint3": "LHtHXSiE9hoS33/sTt4z5xM/nVCpg1SfqPhKZ+g0hEB8qH2MfE3dJEymU839YgIoHt8aiBJ6wUxDZh4UtSLVgxqAZPYgITiFPXPb3XtAYT9CNc51bu56f1z462g+GDMlkE7NeEj7lCDM1B3ecbMIuYUboOEZrVoaSbtPhiQKZbUdbo8MXhV0dSc7cl9gDUa/2DrJZmHNhcpeRJOrjaver5Td9uDFYs0BGgZmBJtusIBRXDhn4o/goFLt4Dn3u7lSEkMCkbCwdq0jmHharVK/thC163I=",
+     "hint3": "Kk5TWw2t9hwh37SgQq5F7afz6ETZ/1USpu5mq7492z9OzhGII8ytneigTsH9TTriQ/e7jjN2CgF9O2gzBSv0h9HZUIh7Lk4lSAXHrcHUZx9T+at40u9GY5l+vAYSc7RXMDqGYRiiiX6e1KTeeIsIk5HQ0cCEqmsGgspmNuh3RRTWA55RKArEdTwvuRV+jorh7pbJW2UBycbPj96XMavtr1in8mjCR/XKUSraA6NmfPpV1Dhw+4jchFLrzw73sLlSEnofkayAdq04oHhahZ7JgE/S2ei+//xfXKb3PnItBWmU8ufClQCAd8C3E3GtN8lNdKxVGtQ9Q+NljdNM4/tgvUPMzOCYzM8L0nNvHm/E6FnkZsypR4UYQw64yK6Y1/le6Vg+vg==",
      "hashes": [
       "05a367111bcd3cb8cffa8b60381534ff578def4243710c46eee240d0113ae6b3",
       "d0bc5835c717795e3711d3503dc47a13c9d1bbbd2f7874674379d2692231dbaa"
@@ -860,7 +860,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "메모의 범례: 노랑 ●=타코, 초록 ▲=과카몰리. 급식표에서 노랑 ●·초록 ▲ 표시가 붙은 글자만 찾아라. 분홍 ×·파랑 ×는 덫이다."
      ],
-     "hint3": "iPmffAdOcaCnW4eGWTfK+ke8Q/J0lwyE4yZmsKXz57n+5HlJYdHr3B9h3XdvsiFWgtp0Ud+7SiqD4UIFhE5QRt1mJGLlzazGoiDrEiFB8+k2m4jwNu0mKD+37PmHtJB9chCbht//xB4/GArWpoPecp97hTvTTxAeGK2tC4NAw1KPC2fKKF1kRrFEaFCHWFfKq1x2EWWX8XyMovkEuE4ehofyL2WriwROow5n52QIar/s9jDDQ/FBfTqcuUVQXDvwFpj0AWVU4ZKM3nHKnnp/6/i5MNJSPesDQnCec4UFoDRMyA==",
+     "hint3": "iPmffAdOcaCnW4eGWTfK+ke8Q/J0lwyDyjpmpany3a3+41REra7rZBlE6Xlxu+bT02MM66nXT3oRkSgZ8ebsgrllkGLjx63dmiDtGeHpgbM4KYHaB+QQCzeP/TzxjPsdd6Kbh9HzzRo1GQfrZO7mNvt/21boEYh9vOUFfddEsye+ffemlQsYR9rvJ/oDkgrKC1tsJa7Y9dyMqe0Er2bV1Km2UXAbR2Fw03xpnCkC/nSw6kKQVXFJfQCruUZYl3LSpp/PEGVo9V/jycEI/lU3Vq7VMk5UGvoDQ2+Ac60loAxMxnJh0XCyxZTPPtf+ai4NaEVkR9sw9/mp78hOXkwayHXE2LSk9FxglSPoAoLN16NZRokI+oHZQ1N5j7JwIcWzwf9vxaIBPZc=",
      "hashes": [
       "8350242b2df439d296a664c7c59b117507d0b3c537fa293304c84d84eb85cc43",
       "9f15cc4ae4c7aa7a02038d15954695c8fb017ce1159a1c2ea85130b705a80457"
@@ -1499,7 +1499,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "0번부터 하나씩, 중국의 위치·인구·문화·경제에 대한 설명이 맞는지 따져라. 맞으면 ○, 틀리면 ✕. 옳은 설명은 모두 네 개이며, 그 번호를 작은 수부터 차례대로 이어 붙이면 자물쇠 코드가 된다."
      ],
-     "hint3": "HiqXho9izSOaKDMVD+RDAanH2qL3Obwlz1cdpz7oq30+BGh+9xOZMsfVS/+0J7uxFY3ZPBcXK7lfv7b5JFwZ1WI9yMZOTxOxYdcRZot412Kg1kcpt36eIq1p4GnCEPFRywFJJ8T/xYiVIlSxn5BqCYD9whdneTJZs4qP4cFphsVRFilVgG3VwrRCG6nHWZAOfew4TtUe8ePKzmzQAbvrBtRgj1M7lHS7SyAAYObvNXwgrkLZuyhufDZOmxYUtN4Ydw1l2mZpez7zIuwYQXgBYDoNVUjV7l8azK+KeOhA77gMuIS9HzXEKG/8u35xZX2QJr8gcIKQvvZaqJtWEiZtFExYB0spddvSijqC5nshzNzzeO3RzPtOemzEpLGp/fbBf+Nh+wyw0T79rmwpfCFtELKtSuV0yS+M2p+88q46pKiWal+e/Vcxp7s+OSnbAxsw4QhKLmnd3ViGe2axXZJ9tr3YUOqb2SZaRMsqYElLYb8IgrCbaMZfVULU8XxdqxNiwGQMmGAxnUM64Ncj6u4+MzbMjrWw2ylKm8qJ1orXr7mWYtBlv623J1FBu+areVZ4oJfb+jvVwDV3jCaTNWsFKT0b0vlvRYhN1NUkdf2S",
+     "hint3": "Hzu/h7FmCY/pulerUIJQgXB9fLHwK5Tpp2WFpgHsq00uBG9M2xSyMguke6zVMBGxFlF3ixYiL7lft4b/NFDTikapAplq6xKqbB1PeR6lpVsMDyYPH7vWLsf8oTzHSV0xsh0Gbvv5zahYX3Hl6asFS7t1zNoSSU48lg9Vl+vBQ45fb48MPAKK4tAxJ9F2+Vx7aZ1VXUjFh+ViCxLefhCIcuUwJCNumR0XLEc8KLnUNHQIqWDBfIMm2YpIjwMVjfPc2Wb3udoHHTdn7qcYOCE6OEw28YWs1jC4uCDhJt8BnpFUP/ovU1LFdjPfB3K9BUb2fZ2scYmtufBzawUxgELXTDpTg4mTKZPg3GO4mgo9cBGBS6i11JgocvDDkrlkj9GfI/71+z60GlngzxofyCZ6MHAYKYpFtk6TXloYuhZR+bIWYm+K/VEKurw/FSEAbDpUVUrdKWPd3Uq+uNjOz/HL2Oa4Sb7l0lQ6QEDgOFLnZrk4go+OaNVrkeq/Yxju2UgrzAh3limV69tlZ5V4907qRDivBglysA7em8qlGsblB7ibUNBKl2bQHe6Nyvs/tTJi583Qs1T2RDJhrOo+/754J1msqXU8DogEQohacKo+J3jmxwz+HmR0kZgW+FBczYfp72ivxKbY6iC4IVCeMiFQicvC7nAXcefR+KRGlBMqhl6TSzOfiIGzzTI+f+6MopgWUxwu6y7W1Ji9t7R7tajykiEWTgDXXsZLZrOD8WErCjrcEjrQP5X9o974FaZ4EtNqeEjlN63S0e7F4bf3gxgX6dC+VtTak6ZPEUHib/TW",
      "hashes": [
       "046ae0afe00ca5ea4f9e002fa3721720f231c6ddd3629945c4620891a3319c41"
      ],
@@ -1610,7 +1610,7 @@ window.ESCAPE_DATA = {
      "hints": [
       "정전으로 안내도가 어둡다. 손전등을 천천히 옮겨 다니며 빛이 닿은 곳에 숨은 단서를 찾아라. 글자와 도형마다 빛깔이 다르니 색을 잘 비교하며 비춰라."
      ],
-     "hint3": "oZqBXVFgI1eGFA29zhz4O7w9ZmKJvzd7ZhaxFmipUBFimjdwAPmD2Ely7V2tkGJZTMrMnD8TltMl/CQcrDgvRcMI5Q4e2kZWWQMDHWa+YqSITEpdm/FU3ihppHochOsykLCJGkGBhwRaCJw1yjAG/+xe4UkDoU5TppI/qRMu2yb+rGXw7DOVtcLEUAHv5atOx8Jbn2Pw0h1Q2cYIt0L/8VIo+AkFrpFTNHzc43PNociwSBmxEJ9uRfj0jobw6S/+eDDYvViRtOVl1NnkBxjoK2sNR74JoERkDH8CIKTkC/0tw645Zk7wBxGDlQ6cJG2EpLPAOtiHByIqu8bzJARPxtNXHEKdlI56arzJ6TQUanvH+hJP8mUQZTkDTW3Jsz6H7WG3EOn3rs0HUeZhrx98AjPXmg==",
+     "hint3": "oZqBXVFgI1eGFA29zhz4O7w9ZmKJvzd7ZhaxFmipUBFimjdwAPmD2Ely7V2tkGJZTMrMnD8TltMl/CQcrDgvRcMI5Q4e2kZWWQMDHWa+YqSITEpdm/FU3ihppHochOsykLCJGkGBhwRaCJw1yjAG/+xe4UkDoU5TppI/qRMu2yb+rGXw7DOVtcLEUAHv5atOx8Jbn2Pw0h1Q2cYIt4mO1M4m0iDJ1YUHkApEjwf32oaCMJPnepE5LPeEM96H5ENIIHvZ68jy3sHE1MDoy2TkQAgX97gkuI8pCN4FN4jkJNHnmZapYXroAT6fUo/qszk99NfybUjloVq60Z3VZHN5ibVtqID3vht6b5wCrgxgLH5S9BpK9FIwrnUKxWvvlvL60jjOFXH3veUHV/5grxdYBTPzlLj9BPoTwH4C8o34jZwl8HZ++7BDaaZNMz74XcRgZ+ZHYb3q8cnhuV2gcR1No43XKVueGEsoUuk0WSGJGp1mGDw+bxMRi+fL0Ra1nGUoERym3i4sRk1nFWvLRcZ7",
      "hashes": [
       "0b7df0692f1ae58e53682502aeabc516026e053be96dfab57e377f20264c7f21",
       "20af2e45e35866cd1f34e50fd5eafda74d788071bf14617e65e375692704c7a7",
@@ -1814,6 +1814,10 @@ window.ESCAPE_DATA = {
       "1e383adb2e2e5cdfc91534a89d0493a0f11fed133b0797b43faea23d39b3a0b9"
      ],
      "sortTime": 90,
+     "hintDelay": [
+      30,
+      60
+     ],
      "cards": [
       {
        "id": "c1",
@@ -1890,9 +1894,9 @@ window.ESCAPE_DATA = {
      "inputType": "text",
      "placeholder": "숨은 낱말 (3글자)",
      "hints": [
-      "글자판에서 ‘저’로 시작하는 칸을 찾아라. 그 옆(상·하·좌·우)에 ‘출’이 있고, ‘출’ 옆에 ‘산’(또는 ‘생’)이 이어지면 정답이다. 세 글자는 한 줄로 곧게 놓여 있지 않을 수 있다."
+      "글자판에는 비슷한 음절이 여러 칸에 되풀이되어 눈을 어지럽히는 미끼가 많다. 숨은 낱말은 세 글자가 상·하·좌·우로 한 칸씩 맞닿아 이어지며, 한 줄로 곧게 놓이지 않고 한 번 꺾여 있다. 인구 문제와 이어지는 세 글자를 찾아라 — 가운데 글자는 글자판 전체에 딱 한 번만 나온다."
      ],
-     "hint3": "0+V5ROAmcaz+QeXrAkevKYh8lC8JZ7K0+WISuVQjRInFp3V+KPcB4o5GYfB/B0L/XfrSGbq/GPn0Dn35yiXmDtBLjcEYEi2Kb0vSTvhDa3PN8fFh6UM/JB2CE54j0DLkkcWnhZeax89EPJIMCexarxKbMCG/f3hp2+2VrfWdKjBJb9PcuPJexqBR/aJIVi0QLDISJ2nrfqYGze2E+13bXk5N7jBDfR6WgYu+FomvkUr0Emp52cXSdgYy66+w60J6ct6HBwiS6lsIMJCQhmF3o6dVBxVMRcXKPoMg9vo7ff4bjORhKJHjLrXij1Pr9aa3dUSzGQpjf4hwV21YQK1Z++hkH2wtsY7rY4jVKjuJV7SODOK2nvIM27iXmM25klBSIANpGQ==",
+     "hint3": "291hRN42fqD3Rvjvzi+kpYh3iS8OQrJ4tVBx9X+PhuLf0y5hSpwalvhM1TotNy6NV6O1BOYIZESVd0WapCCNkaIniJlFBWsk1kXPYv9+U79tip1kndVIdgnwWLG/HELj/K2thJWSJZQ2FvVEKiAin2HWDIG2WH9ux8KVtOmdLT9xo6H07UcGQt3psth9zi0DKf5tI9HtT74P0MhIhWGoE2Tx5gpksW+39OuZikXAu87yPXq1rONreBEK66iW20V6ehTVB7xepk9mboEEgVJrb91BbX1m6Q6lJfRR3KJNZ0bX+t4TdqC1cqhaQxvyodq2Mj2fcqAb++ABdflYf4le0eCvVlKhsJDfY4nBEju3W3/AMnOxvdrHkJw3mPOoXi1kenVyp/OiUq4MxMiYoXhQSdICo3Or8HbUWw==",
      "hashes": [
       "3cd2b4d8c439cbfec7a4e628c9e3794231fe3017170266d1982659a646eb8a72",
       "3e270019fe96f4f1c5684636ccd46df03fb9cfddb6f36f10d64a410270b8f984",
@@ -1902,8 +1906,8 @@ window.ESCAPE_DATA = {
       "ca2c3756a8c054df637382e26de8395eaf1b7a251895c0b3c5a0060b9c99317f"
      ],
      "wrong": [
-      "글자판에서 찾은 세 글자가 인구 문제를 나타내는 낱말인지 다시 확인하라. ‘저’에서 시작해 상·하·좌·우로 이어지는 글자를 찾아라.",
-      "빗나갔다. ‘출’ 옆에 ‘산’(또는 ‘생’)이 이어지는 세 글자를 찾아라.",
+      "글자판에서 찾은 세 글자가 인구 문제를 나타내는 낱말인지 다시 확인하라. 세 글자는 상·하·좌·우로 한 칸씩 이어지고, 일직선이 아니라 한 번 꺾여 있다.",
+      "빗나갔다. 숨은 낱말의 가운데 글자는 글자판에 한 번만 나오는 음절이다 — 그 글자와 상·하·좌·우로 맞닿은 칸을 다시 살펴라.",
       "아깝다. 세 글자 낱말의 순서와 철자를 정확히 적었는지 확인하라."
      ]
     },
