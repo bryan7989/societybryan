@@ -1026,10 +1026,6 @@
       ${swStatusHTML(q)}
       <button type="button" class="sw-btn${st.running ? ' stop' : ''}" id="btnSw">${st.running ? '■ 정지' : (st.last ? '↻ 다시 도전' : '▶ 시작')}</button>
       ${swAttemptRows(q)}
-      <div class="sw-teacher">
-        <label class="muted small" for="swTeacherInput">교사 확인용 코드</label>
-        <div class="row"><input class="input" id="swTeacherInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="교사용 코드" aria-label="교사 확인용 코드"><button class="btn btn-sm" id="btnSwTeacher" type="button">확인</button></div>
-      </div>
       <p class="muted small">시작 버튼을 누르면 시계가 0.01초 단위로 올라간다. 목표 시간에 닿는 순간 ‘정지’를 누르면 판정 — 허용 범위 안이면 초록빛과 함께 마지막 문이 열린다. 횟수 제한 없이 다시 도전할 수 있다.</p>
     </div>`;
   }
@@ -1085,25 +1081,6 @@
       playWrongFx();
     }
   }
-  function swTeacherCheck(q, act) {
-    const inp = $('#swTeacherInput'); const v = inp ? inp.value.trim() : '';
-    if (!v) return;
-    if (SHA256(v) === DATA.teacher.hash) {
-      sessionTeacherPass = v; unlockTeacher(v);
-      const st = ui.stopwatch; if (st) st.running = false;
-      state.solvedAt[q.id] = Date.now();
-      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
-      SFX.unlock();
-      if (state.q + 1 < act.questions.length) {
-        state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
-        save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
-      } else {
-        if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
-        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go(state.act <= 1 ? 'sealBreak' : 'actClear');
-      }
-    } else { toast('교사 확인용 코드가 맞지 않다.'); if (inp) { inp.value = ''; inp.focus(); } }
-  }
-
   function sortPickHintHTML(q) {
     if (!ui.sort || !ui.sort.picked) return '카드를 탭해 고르면 노란 테두리로 들립니다 — 옮길 자리의 카드를 탭하세요.';
     const idx = ui.sort.order.indexOf(ui.sort.picked) + 1;
@@ -2462,16 +2439,29 @@
         : `<div class="jigsaw-foot"><span class="muted small" id="jigsawStatus">맞춘 조각 ${placedOk} / ${cols * rows} — 전부 복원하면 ${isJigOnly ? '엽서 복원 완료 화면' : (isPostcard ? '낱말 카드' : '선명한 사진과 정답 입력란')}이 열립니다.</span><button type="button" class="btn btn-sm" id="btnJigsawShuffle">조각 다시 섞기 ↻</button></div>`}
     </div>`;
   }
-  // 완성된 원본 사진 + 확대 보기 (a2q3 등 텍스트형 문항)
+  // 완성된 원본 사진 + 확대 보기 + 복원 후 관찰 메모 (a2q3 등 텍스트형 문항 · 퍼즐을 맞춘 뒤에만 표시)
   function jigsawDoneHTML(q) {
     const jg = q.jigsaw; if (!jg) return '';
+    const notes = Array.isArray(jg.afterClues) ? jg.afterClues : [];
+    const notesHead = jg.afterTitle || '복원된 그림에서 보이는 특징';
+    const notesHTML = notes.length ? `
+      <div class="jigsaw-notes" id="jigsawNotes" role="note" aria-label="${esc(notesHead)}">
+        <div class="jigsaw-notes-head"><span aria-hidden="true">🔍</span> ${esc(notesHead)}</div>
+        <ul class="jigsaw-notes-list">
+          ${notes.map((n) => {
+            const k = (n && typeof n === 'object') ? (n.k || n.label || '') : '';
+            const v = (n && typeof n === 'object') ? (n.v || n.text || '') : String(n);
+            return `<li>${k ? `<b class="jigsaw-notes-k">${esc(k)}</b>` : ''}<span class="jigsaw-notes-v">${esc(v)}</span></li>`;
+          }).join('')}
+        </ul>
+      </div>` : '';
     return `<div class="jigsaw-done-wrap" id="jigsawDoneWrap">
       <figure class="clue jigsaw-photo" style="margin:0">
         <button class="zoom" type="button" data-jigsaw-zoom="1" aria-label="완성 사진 크게 보기: ${esc(jg.alt || '')}">
           <img src="${esc(jg.img)}" alt="${esc(jg.alt || '')}" decoding="async">
         </button>
         <figcaption class="clue-cap"><span>${esc(jg.title || '복원 완성 사진')} — 복원 완료!</span><span class="zoom-pill">탭해서 확대</span></figcaption>
-      </figure>
+      </figure>${notesHTML}
     </div>`;
   }
   function rerenderJigsaw(q, swapped) {
@@ -2694,10 +2684,6 @@
         ${spotPaneHTML(q, 'fake')}
       </div>
       <p class="sd-help">두 사진 중 <b>어느 쪽이든</b> 달라진 자리를 누르면 양쪽 엽서의 같은 자리에 붉은 원과 번호가 찍힌다. 잘못 눌러도 가볍게 흔들릴 뿐 횟수 제한은 없다. 🔍 <b>확대 보기</b>로 세부를 키워 비교하고, <b>원본 크게·조작본 크게</b>로 한 장씩 전체 화면에 키워 볼 수도 있다.</p>
-      <div class="sd-teacher">
-        <label class="muted small" for="sdTeacherInput">교사 확인용 코드</label>
-        <div class="row"><input class="input" id="sdTeacherInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="교사용 코드" aria-label="교사 확인용 코드"><button class="btn btn-sm" id="btnSpotTeacher" type="button">확인</button></div>
-      </div>
     </div>`;
   }
   function spotSolvedHTML(q) {
@@ -2772,24 +2758,6 @@
     frame.appendChild(rp);
     window.setTimeout(() => { if (rp.parentNode) rp.parentNode.removeChild(rp); }, 620);
   }
-  function spotTeacherCheck(q, act) {
-    const inp = $('#sdTeacherInput'); const v = inp ? inp.value.trim() : '';
-    if (!v) return;
-    if (SHA256(v) === DATA.teacher.hash) {
-      sessionTeacherPass = v; unlockTeacher(v);
-      state.solvedAt[q.id] = Date.now();
-      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
-      SFX.unlock();
-      if (state.q + 1 < act.questions.length) {
-        state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
-        save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
-      } else {
-        if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
-        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go(state.act <= 1 ? 'sealBreak' : 'actClear');
-      }
-    } else { toast('교사 확인용 코드가 맞지 않다.'); if (inp) { inp.value = ''; inp.focus(); } }
-  }
-
   /* ----- 미술관 미로 게임 (a1q9) — 15×15 · 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 5개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
   function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
@@ -2999,7 +2967,6 @@
           openLightbox(isO ? sd.orig : sd.fake, sd.alt || '', (isO ? '원본 엽서' : '조작된 엽서') + ' — 두 장을 오가며 비교해 보세요');
           return;
         }
-        if (e.target.closest('#btnSpotTeacher')) { spotTeacherCheck(q, act); return; }
         const fr = e.target.closest('[data-sd-side]');
         if (fr) { onSpotTap(q, act, fr, e); return; }
         return;
@@ -3100,13 +3067,8 @@
       }
       if (q.inputType === 'stopwatch') {
         if (e.target.closest('#btnSw')) { swToggle(q, act); return; }
-        if (e.target.closest('#btnSwTeacher')) { swTeacherCheck(q, act); return; }
         return;
       }
-    });
-    area.addEventListener('keydown', (e) => {
-      if (e.target && e.target.id === 'swTeacherInput' && e.key === 'Enter') { e.preventDefault(); swTeacherCheck(q, act); }
-      if (e.target && e.target.id === 'sdTeacherInput' && e.key === 'Enter') { e.preventDefault(); spotTeacherCheck(q, act); }
     });
   }
 

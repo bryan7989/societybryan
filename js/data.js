@@ -817,7 +817,26 @@ window.ESCAPE_DATA = {
        7
       ],
       "alt": "증거물 B-3: 어두운 피부에 별이 수놓인 초록 망토를 두르고 초승달 위에 서 있는 인물 그림 — 조각을 맞춰 복원할 사진",
-      "title": "증거물 B-3 · 미술실 전자칠판에 걸린 그림"
+      "title": "증거물 B-3 · 미술실 전자칠판에 걸린 그림",
+      "afterTitle": "복원된 그림에서 보이는 특징",
+      "afterClues": [
+       {
+        "k": "얼굴빛",
+        "v": "유럽 성화와 달리 짙은 갈색(어두운) 피부"
+       },
+       {
+        "k": "망토와 빛",
+        "v": "금빛 별이 수놓아진 청록빛 망토, 등 뒤로 뻗은 금빛 태양 광채"
+       },
+       {
+        "k": "의복 장식",
+        "v": "허리에 묶은 검은 리본"
+       },
+       {
+        "k": "발 아래",
+        "v": "검은 초승달을 밟고, 날개 달린 천사가 그 아래를 받치고 있음"
+       }
+      ]
      }
     },
     {
@@ -1582,11 +1601,11 @@ window.ESCAPE_DATA = {
       }
      ],
      "inputType": "text",
-     "placeholder": "층수를 입력하세요",
+     "placeholder": "정답을 입력하세요",
      "hints": [
       "정전으로 안내도가 어둡다. 손전등을 천천히 옮겨 다니며 빛이 닿은 곳에 숨은 단서를 찾아라. 글자와 도형마다 빛깔이 다르니 색을 잘 비교하며 비춰라."
      ],
-     "hint3": "oZqBXVFgI1eGFA29zhz4O7w9ZmKJvzd7ZhaxFmipUBFimjdwAPmD2Ely7V2tkGJZTMrMnD8TltMl/CQcrDgvRcMI5Q4e2kZWWQMDHWa+YqSITEpdm/FU3ihppHochOsykLCJGkGBhwRaCJw1yjAG/+xe4UkDoU5TppI/qRMu2yb+rGXw7DOVtcLEUAHv5atOx8Jbn2Pw0h1Q2cYIt4mO1M4m0iDJ1YUHkApEjwf32oaCMJPnepE5LPeEM96H5ENIIHvZ68jy3sHE1MDoy2TkQAgX97gkuI8pCN4FN4jkJNHnmZapYXroAT6fUo/qszk99NfybUjloVq60Z3VZHN5ibVtqID3vht6b5wCrgxgLH5S9BpK9FIwrnUKxWvvlvL60jjOFXH3veUHV/5grxdYBTPzlLj9BPoTwH4C8o34jZwl8HZ++7BDaaZNMz74XcRgZ+ZHYb3q8cnhuV2gcR1No43XKVueGEsoUuk0WSGJGp1mGDw+bxMRi+fL0Ra1nGUoERym3i4sRk1nFWvLRcZ7",
+     "hint3": "oZqBXVFgI1eGFA29zhz4O7w9ZmKJvzd7ZhaxFmipUBFimjdwAPmD2Ely7V2tkGJZTMrMnD8TltMl/CQcrDgvRcMI5Q4e2kZWWQMDHWa+YqSITEpdm/FU3ihppHochOsykLCJGkGBhwRaCJw1yjAG/+xe4UkDoU5TppI/qRMu2yb+rGXw7DOVtcLEUAHv5atOx8Jbn2Pw0h1Q2cYIt4mO1M4m0iDJ1YUHkApEjwf32oaCMJPnepE5LPeEM96H5ENIIHvZ68jy3sHE1MDoy2TkQAgX97gkuI8pCN4FN4jkJNHnmZapYXroAT6fUo/qszk99NfybUjloVq60Z3VZHN5ibVtqID3vht6b5wCrgxgLH5S9BpK9FIwrnUKxWvvlvL60jjOFXH3veUHV/5grxdYBTPzlLj9BPoTwH4C8o34jZwl8HZ++7BDaaZNMz74XcRgZ+ZHYb3q8cnhuV2gcR1No43XKVueGEshWcQ0WCyHDZSsRyCfbhANisHv3w==",
      "hashes": [
       "0b7df0692f1ae58e53682502aeabc516026e053be96dfab57e377f20264c7f21",
       "20af2e45e35866cd1f34e50fd5eafda74d788071bf14617e65e375692704c7a7",
