@@ -1380,3 +1380,42 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .sw-success b{color:var(--green); font-size:19px}
 .sw-success-ico{flex:none; width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(95,193,132,.18); border:1.5px solid rgba(95,193,132,.6); font-size:26px}
 @media (max-width:480px){ .sw-info{grid-template-columns:1fr} .sw-btn{min-height:70px; font-size:23px} .sw-row .sw-t{font-size:17.5px} .sw-row .sw-d{font-size:12.5px} .sw-success{font-size:15.5px; padding:12px} .sw-success b{font-size:17px} .sw-success-ico{width:46px; height:46px; font-size:23px} }
+
+/* a1q8 실사 틀린그림찾기 — 조작된 엽서 (원본 vs 조작본, 달라진 5곳) */
+.sd-wrap{display:flex; flex-direction:column; gap:10px}
+.sd-hud{display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px}
+.sd-count{font-weight:800; font-size:15.5px; color:var(--amber-2); white-space:nowrap}
+.sd-count b{color:#fff; font-size:18px; font-variant-numeric:tabular-nums}
+.sd-pips{display:inline-flex; gap:6px}
+.sd-pip{width:22px; height:22px; border-radius:50%; border:2px solid var(--line2); display:inline-flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:900; color:transparent; background:#0c121d}
+.sd-pip.on{border-color:#ff5148; background:#ff5148; color:#fff; box-shadow:0 0 10px rgba(255,81,72,.6)}
+.sd-tools{margin-left:auto; display:inline-flex; gap:6px; flex-wrap:wrap}
+.sd-zoom-btn.is-on{border-color:var(--amber); color:var(--amber-2); background:rgba(232,180,85,.14)}
+.sd-zoom-note{margin:0; font-size:12.5px; font-weight:700; color:var(--amber-2)}
+.sd-pair{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start}
+.sd-pane{margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.sd-frame{position:relative; width:100%; aspect-ratio:1248/832; overflow:hidden; border-radius:12px; border:1px solid var(--line2); background:#070b11; cursor:crosshair; user-select:none; -webkit-user-select:none; touch-action:manipulation}
+.sd-frame img{display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; user-select:none; -webkit-user-drag:none}
+.sd-mark{position:absolute; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; opacity:0; transition:opacity .18s ease}
+.sd-mark.on{opacity:1; border:2.5px solid #ff3b30; background:rgba(255,59,48,.10); box-shadow:0 0 0 2px rgba(255,255,255,.9), 0 0 0 5px rgba(255,59,48,.35), 0 0 16px rgba(255,59,48,.8)}
+.sd-mark b{position:absolute; left:50%; top:-8px; transform:translate(-50%,-100%); min-width:22px; height:22px; padding:0 5px; border-radius:999px; background:#ff3b30; color:#fff; font-size:13px; font-weight:900; display:none; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.5); border:1.5px solid #fff}
+.sd-mark.on b{display:inline-flex}
+.sd-cap{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; color:var(--ink-dim); line-height:1.35}
+.sd-tag{flex:none; display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:800; background:rgba(232,180,85,.16); color:var(--amber-2); border:1px solid rgba(232,180,85,.5)}
+.sd-tag.fake{background:rgba(224,82,82,.16); color:#ffb3b3; border-color:rgba(224,82,82,.55)}
+.sd-help{font-size:13.5px; color:var(--muted); line-height:1.55; margin:2px 0 0}
+.sd-help b{color:var(--ink-dim)}
+.sd-wrap.zoomed .sd-pane{overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; border-radius:12px}
+.sd-wrap.zoomed .sd-frame{width:185%; aspect-ratio:1248/832}
+.sd-frame.sd-shake{animation:sdShake .34s ease}
+@keyframes sdShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.sd-ripple{position:absolute; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; border:2.5px solid #ffb020; pointer-events:none; animation:sdRipple .58s ease-out forwards}
+@keyframes sdRipple{from{transform:scale(.35); opacity:.95}to{transform:scale(1.7); opacity:0}}
+.sd-summary{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.sd-summary li{display:flex; gap:9px; align-items:flex-start; font-size:14.5px; line-height:1.5; color:var(--ink-dim); border:1px solid var(--line); border-radius:10px; padding:7px 10px; background:#0c121d}
+.sd-summary li b{flex:none; width:22px; height:22px; border-radius:50%; background:#ff3b30; color:#fff; font-size:12.5px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; margin-top:1px}
+.sd-teacher{margin-top:2px; padding-top:8px; border-top:1px dashed var(--line2); display:flex; flex-direction:column; gap:4px}
+.sd-teacher .row{gap:8px}
+.sd-teacher .input{flex:1; min-height:44px; font-size:15px}
+@media (max-width:860px){ .sd-pair{grid-template-columns:1fr} }
+@media (max-width:480px){ .sd-count{font-size:14.5px} .sd-count b{font-size:16.5px} .sd-help{font-size:12.5px} .sd-cap{font-size:13px} .sd-tools .btn{padding:6px 9px; font-size:13px} .sd-summary li{font-size:13.5px} }
