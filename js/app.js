@@ -141,7 +141,7 @@
       phase: 'landing', act: 0, q: 0,
       cleared: [0, 0, 0], qEnter: {}, hints: {}, hintsUsed: 0, wrong: {}, solvedAt: {}, endedAt: null,
       hintReady: {}, hintInstant: false,
-      muted: false, openingSeen: false, unlockSeen: [false, false, false], jigsaw: {}, maze: {}, graph: {}
+      muted: false, openingSeen: false, unlockSeen: [false, false, false], jigsaw: {}, maze: {}, graph: {}, spotFound: {}
     };
   }
 
@@ -157,10 +157,10 @@
   let ui = {
     currentQid: null, solved: false, compose: [], dial: [], sort: null,
     tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null,
-    colorGrid: null, crossGrid: null, stopwatch: null, borderMarks: null,
+    colorGrid: null, crossGrid: null, stopwatch: null, borderMarks: null, sdZoom: false,
     lastWrong: {}, lastFeedback: null, certSaved: false
   };
-  const WIDGET_TYPES = ['tile', 'keypad', 'lunch', 'wordcards', 'maze', 'colorGrid', 'crossGrid', 'stopwatch'];
+  const WIDGET_TYPES = ['tile', 'keypad', 'lunch', 'wordcards', 'maze', 'colorGrid', 'crossGrid', 'stopwatch', 'spotDiff'];
 
   function loadState() {
     try {
@@ -570,7 +570,7 @@
   function resetAll() {
     stopAct1Drone(0.1);
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-    state = freshState(); ui = { currentQid: null, solved: false, compose: [], dial: [], sort: null, tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null, safe: null, gdp: null, gdpPick: null, lastWrong: {}, lastFeedback: null, certSaved: false };
+    state = freshState(); ui = { currentQid: null, solved: false, compose: [], dial: [], sort: null, tile: null, pad: '', cipher: [], lunch: null, words: null, maze: null, alpha: [], jigsawPicked: null, safe: null, gdp: null, gdpPick: null, lastWrong: {}, lastFeedback: null, certSaved: false, sdZoom: false };
     render();
   }
 
@@ -765,7 +765,7 @@
     ui.dial = [];
     ui.sort = null;
     ui.tile = null; ui.pad = ''; ui.cipher = []; ui.lunch = null; ui.words = null; ui.maze = null; ui.alpha = []; ui.jigsawPicked = null; ui.safe = null;
-    ui.colorGrid = null; ui.crossGrid = null; ui.stopwatch = null; ui.borderMarks = null;
+    ui.colorGrid = null; ui.crossGrid = null; ui.stopwatch = null; ui.borderMarks = null; ui.sdZoom = false;
     if (q.inputType === 'codebuild' && q.parts) ui.compose = q.parts.map((p) => (p.kind === 'input' ? '' : null));
     if (q.inputType === 'multi' && q.parts) ui.compose = q.parts.map(() => null);
     if (q.gdpMatch) { ui.gdp = Array(q.gdpMatch.desc.length).fill(null); ui.gdpPick = null; }
@@ -784,6 +784,7 @@
     if (q.inputType === 'stopwatch') ui.stopwatch = swFresh();
     if (q.borderStatements) ui.borderMarks = q.borderStatements.map(() => 0);
     if (q.inputType === 'jigsaw' && jigsawIsSolved(q)) ui.solved = true;
+    if (q.inputType === 'spotDiff' && spotState(q).length && spotState(q).every(Boolean)) ui.solved = true;
   }
 
   function optionList(q) {
@@ -1129,6 +1130,7 @@
   function answerAreaHTML(q) {
     if (ui.solved) {
       if (q.inputType === 'stopwatch') return stopwatchSolvedHTML(q);
+      if (q.inputType === 'spotDiff') return spotSolvedHTML(q);
       if (q.inputType === 'jigsaw') {
         return `<div class="stack" style="gap:12px">
           <div class="feedback good show" id="jigsawComplete" style="font-size:17px">
@@ -1166,6 +1168,7 @@
     if (q.inputType === 'colorGrid') return `<div class="stack" style="gap:12px">${colorGridHTML(q)}${answerSubmitRow(q)}</div>`;
     if (q.inputType === 'crossGrid') return `<div class="stack" style="gap:12px">${crossGridHTML(q)}${answerSubmitRow(q)}</div>`;
     if (q.inputType === 'stopwatch') return stopwatchHTML(q);
+    if (q.inputType === 'spotDiff') return spotDiffHTML(q);
     if (q.inputType === 'letterdial') {
       return `<div class="stack" style="gap:12px">
         ${alphaDialHTML(q)}
@@ -2414,8 +2417,8 @@
     </div>`;
   }
 
-  /* ----- 낱말 카드 조립 (a1q8) ----- */
-  /* ----- 1단계: 조각난 엽서 복원 (5×5 탭 교환 퍼즐, a1q8) ----- */
+  /* ----- 낱말 카드 조립 (구 a1q8 · 2026-12-29 spotDiff로 교체 후 미사용) ----- */
+  /* ----- 조각 퍼즐 (탭 교환 퍼즐 — 현재 a2q3 4×4 전용 · a1q8은 spotDiff) ----- */
   function jigsawState(q) {
     const jg = q.jigsaw; if (!jg) return null;
     const n = (jg.cols || 3) * (jg.rows || 3);
@@ -2638,6 +2641,155 @@
     toast('뺄 카드가 없다.');
   }
 
+  /* ----- 틀린그림찾기: 조작된 엽서 (a1q8) — 실사 엽서 원본과 조작본을 비교해 달라진 5곳 찾기 ----- */
+  function spotSpots(q) {
+    const sd = q.spotDiff; if (!sd) return [];
+    if (Array.isArray(sd._spots)) return sd._spots;
+    let arr = [];
+    try { arr = JSON.parse(decryptText('spotdiff|' + q.id, sd.spotsEnc || '') || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    sd._spots = arr;
+    return arr;
+  }
+  function spotState(q) {
+    const n = spotSpots(q).length;
+    if (!state.spotFound || typeof state.spotFound !== 'object') state.spotFound = {};
+    let arr = state.spotFound[q.id];
+    if (!Array.isArray(arr) || arr.length !== n) { arr = Array(n).fill(false); state.spotFound[q.id] = arr; }
+    return arr;
+  }
+  function spotFoundCount(q) { return spotState(q).filter(Boolean).length; }
+  function spotMarkersHTML(q) {
+    const found = spotState(q), spots = spotSpots(q);
+    return spots.map((s, i) => `<span class="sd-mark${found[i] ? ' on' : ''}" data-sd-mark="${i}" style="left:${(s.x * 100).toFixed(2)}%;top:${(s.y * 100).toFixed(2)}%;width:${(s.r * 200).toFixed(2)}%"><b>${i + 1}</b></span>`).join('');
+  }
+  function spotPaneHTML(q, side) {
+    const sd = q.spotDiff, isOrig = side === 'orig';
+    return `<figure class="sd-pane sd-${side}">
+      <div class="sd-frame" data-sd-side="${side}" id="sdFrame-${side}" aria-label="${isOrig ? '원본 엽서' : '조작된 엽서'} — 두 장을 비교해 달라진 자리를 누르면 양쪽에 표시된다">
+        <img src="${esc(isOrig ? sd.orig : sd.fake)}" alt="${esc(sd.alt || '')}" draggable="false" decoding="async">
+        ${spotMarkersHTML(q)}
+      </div>
+      <figcaption class="sd-cap"><span class="sd-tag${isOrig ? '' : ' fake'}">${isOrig ? '원본' : '조작본'}</span>${esc(isOrig ? (sd.origCaption || '원본 엽서') : (sd.fakeCaption || '조작된 엽서'))}</figcaption>
+    </figure>`;
+  }
+  function spotDiffHTML(q) {
+    const sd = q.spotDiff; if (!sd) return '';
+    const spots = spotSpots(q), found = spotState(q), got = found.filter(Boolean).length, n = spots.length;
+    const zoomOn = !!ui.sdZoom;
+    const pips = spots.map((_, i) => `<span class="sd-pip${found[i] ? ' on' : ''}">${i + 1}</span>`).join('');
+    return `<div class="sd-wrap${zoomOn ? ' zoomed' : ''}" id="sdWrap">
+      <div class="sd-hud">
+        <span class="sd-count" id="sdCount" role="status" aria-live="polite">찾은 곳 <b>${got}</b> / ${n}</span>
+        <span class="sd-pips" id="sdPips" aria-hidden="true">${pips}</span>
+        <span class="sd-tools">
+          <button type="button" class="btn btn-sm sd-zoom-btn${zoomOn ? ' is-on' : ''}" id="btnSdZoom" aria-pressed="${zoomOn ? 'true' : 'false'}">🔍 ${zoomOn ? '확대 끄기' : '확대 보기'}</button>
+          <button type="button" class="btn btn-sm" data-sd-big="orig">원본 크게</button>
+          <button type="button" class="btn btn-sm" data-sd-big="fake">조작본 크게</button>
+        </span>
+      </div>
+      ${zoomOn ? '<p class="sd-zoom-note" id="sdZoomNote">🔍 확대 중 — 사진을 좌우로 밀어(스크롤) 둘러보며 비교하세요.</p>' : ''}
+      <div class="sd-pair" id="sdPair">
+        ${spotPaneHTML(q, 'orig')}
+        ${spotPaneHTML(q, 'fake')}
+      </div>
+      <p class="sd-help">두 사진 중 <b>어느 쪽이든</b> 달라진 자리를 누르면 양쪽 엽서의 같은 자리에 붉은 원과 번호가 찍힌다. 잘못 눌러도 가볍게 흔들릴 뿐 횟수 제한은 없다. 🔍 <b>확대 보기</b>로 세부를 키워 비교하고, <b>원본 크게·조작본 크게</b>로 한 장씩 전체 화면에 키워 볼 수도 있다.</p>
+      <div class="sd-teacher">
+        <label class="muted small" for="sdTeacherInput">교사 확인용 코드</label>
+        <div class="row"><input class="input" id="sdTeacherInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="교사용 코드" aria-label="교사 확인용 코드"><button class="btn btn-sm" id="btnSpotTeacher" type="button">확인</button></div>
+      </div>
+    </div>`;
+  }
+  function spotSolvedHTML(q) {
+    const spots = spotSpots(q);
+    const rows = spots.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s.label || '')}</span></li>`).join('');
+    return `<div class="stack" style="gap:12px">
+      <div class="feedback good show" id="spotComplete" style="font-size:17px">
+        <span aria-hidden="true">🔎</span>
+        <div><b>조작된 5곳을 모두 찾았다!</b><br><span class="dim small">원본과 달라진 다섯 곳에 붉은 원이 찍혔다. 납치범이 바꾼 곳은 다음과 같다.</span></div>
+      </div>
+      <ol class="sd-summary" id="sdSummary">${rows}</ol>
+      <div class="row"><button class="btn btn-primary" id="btnNext" type="button">다음 문제 →</button></div>
+      ${spotDiffHTML(q)}
+    </div>`;
+  }
+  function updateSpotDom(q) {
+    const found = spotState(q), spots = spotSpots(q), got = found.filter(Boolean).length;
+    $$('.sd-mark', screen).forEach((el) => el.classList.toggle('on', !!found[Number(el.dataset.sdMark)]));
+    const c = $('#sdCount'); if (c) c.innerHTML = `찾은 곳 <b>${got}</b> / ${spots.length}`;
+    $$('#sdPips .sd-pip', screen).forEach((el, i) => el.classList.toggle('on', !!found[i]));
+  }
+  let sdLastMiss = 0;
+  function onSpotTap(q, act, frame, ev) {
+    if (ui.solved) return;
+    const sd = q.spotDiff; if (!sd) return;
+    const spots = spotSpots(q), found = spotState(q); if (!spots.length) return;
+    const r = frame.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const nx = (ev.clientX - r.left) / r.width, ny = (ev.clientY - r.top) / r.height;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+    const ar = (sd.h && sd.w) ? (sd.h / sd.w) : (r.height / r.width);
+    let hit = -1, best = 1e9;
+    for (let i = 0; i < spots.length; i++) {
+      if (found[i]) continue;
+      const s = spots[i];
+      const dx = nx - s.x, dy = (ny - s.y) * ar;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= s.r * s.r && d2 < best) { best = d2; hit = i; }
+    }
+    if (hit >= 0) {
+      found[hit] = true;
+      save();
+      const got = found.filter(Boolean).length;
+      updateSpotDom(q);
+      if (got >= spots.length) {
+        ui.solved = true; ui.lastFeedback = null;
+        state.solvedAt[q.id] = Date.now();
+        state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+        if (state.q + 1 >= act.questions.length && state.act === DATA.acts.length - 1) state.endedAt = Date.now();
+        save();
+        SFX.unlock();
+        render();
+        playSolveFx();
+        toast('✅ 조작된 5곳을 모두 찾았다! 다음 단서로 이동합니다.');
+      } else {
+        SFX.correct();
+        toast(`🔎 조작된 곳 발견! ${got} / ${spots.length}`);
+      }
+      return;
+    }
+    // 오답: 가벼운 흔들림 + 짧은 잔상 (남발 방지 쿨다운 260ms)
+    const now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (now - sdLastMiss < 260) return;
+    sdLastMiss = now;
+    SFX.warn();
+    frame.classList.remove('sd-shake'); void frame.offsetWidth; frame.classList.add('sd-shake');
+    window.setTimeout(() => { frame.classList.remove('sd-shake'); }, 380);
+    const rp = document.createElement('span');
+    rp.className = 'sd-ripple';
+    rp.style.left = (nx * 100).toFixed(2) + '%';
+    rp.style.top = (ny * 100).toFixed(2) + '%';
+    frame.appendChild(rp);
+    window.setTimeout(() => { if (rp.parentNode) rp.parentNode.removeChild(rp); }, 620);
+  }
+  function spotTeacherCheck(q, act) {
+    const inp = $('#sdTeacherInput'); const v = inp ? inp.value.trim() : '';
+    if (!v) return;
+    if (SHA256(v) === DATA.teacher.hash) {
+      sessionTeacherPass = v; unlockTeacher(v);
+      state.solvedAt[q.id] = Date.now();
+      state.cleared[state.act] = Math.max(state.cleared[state.act] || 0, state.q + 1);
+      SFX.unlock();
+      if (state.q + 1 < act.questions.length) {
+        state.q += 1; ui.currentQid = null; ui.solved = false; ui.lastFeedback = null;
+        save(); toast('🛠 교사 코드 확인 — 다음 문제로 이동!'); go('question');
+      } else {
+        if (state.act === DATA.acts.length - 1) state.endedAt = Date.now();
+        save(); toast('🛠 교사 코드 확인 — 다음 단계로 이동!'); go(state.act <= 1 ? 'sealBreak' : 'actClear');
+      }
+    } else { toast('교사 확인용 코드가 맞지 않다.'); if (inp) { inp.value = ''; inp.focus(); } }
+  }
+
   /* ----- 미술관 미로 게임 (a1q9) — 15×15 · 손전등 시야 제한(반경 1, 주변 3×3) + 봉인 열쇠 5개 ----- */
   const MAZE_DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
   function mazeKeyTotal(q) { return q.maze.rows.join('').split('K').length - 1; }
@@ -2828,6 +2980,7 @@
       return { value: v };
     }
     if (q.inputType === 'stopwatch') return { value: '' };
+    if (q.inputType === 'spotDiff') return { value: '' };
     return { value: '' };
   }
 
@@ -2837,6 +2990,20 @@
     area.addEventListener('click', (e) => {
       if (ui.solved) return;
       if (e.target.closest('#btnSubmit')) { submitAnswer(q, act); return; }
+      if (q.inputType === 'spotDiff') {
+        if (e.target.closest('#btnSdZoom')) { ui.sdZoom = !ui.sdZoom; SFX.click(); refreshAnswerArea(q); return; }
+        const big = e.target.closest('[data-sd-big]');
+        if (big) {
+          const sd = q.spotDiff, isO = big.dataset.sdBig === 'orig';
+          SFX.click();
+          openLightbox(isO ? sd.orig : sd.fake, sd.alt || '', (isO ? '원본 엽서' : '조작된 엽서') + ' — 두 장을 오가며 비교해 보세요');
+          return;
+        }
+        if (e.target.closest('#btnSpotTeacher')) { spotTeacherCheck(q, act); return; }
+        const fr = e.target.closest('[data-sd-side]');
+        if (fr) { onSpotTap(q, act, fr, e); return; }
+        return;
+      }
       if (q.inputType === 'tile') {
         const tt = e.target.closest('[data-ttile]');
         if (tt) { onTileTray(q, Number(tt.dataset.ttile)); return; }
@@ -2939,6 +3106,7 @@
     });
     area.addEventListener('keydown', (e) => {
       if (e.target && e.target.id === 'swTeacherInput' && e.key === 'Enter') { e.preventDefault(); swTeacherCheck(q, act); }
+      if (e.target && e.target.id === 'sdTeacherInput' && e.key === 'Enter') { e.preventDefault(); spotTeacherCheck(q, act); }
     });
   }
 
