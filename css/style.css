@@ -1213,6 +1213,13 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 
 @media (max-width:480px){ .jigsaw-grid{max-width:none} }
 .jigsaw-photo img{max-height:70vh; object-fit:contain; background:#070b11}
+.jigsaw-notes{margin:0; padding:12px 14px; border-radius:14px; border:1px solid rgba(232,180,85,.45); background:linear-gradient(180deg, rgba(232,180,85,.10), rgba(14,19,29,.6)); display:flex; flex-direction:column; gap:8px; animation:riseIn .32s ease both}
+.jigsaw-notes-head{display:flex; align-items:center; gap:6px; font-weight:900; font-size:15px; color:var(--amber-2); line-height:1.4}
+.jigsaw-notes-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.jigsaw-notes-list li{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:14.5px; line-height:1.5; color:var(--ink-dim)}
+.jigsaw-notes-k{flex:none; display:inline-flex; align-items:center; padding:1px 8px; border-radius:999px; font-size:12.5px; font-weight:800; color:#ffe2a6; background:rgba(232,180,85,.16); border:1px solid rgba(232,180,85,.45); white-space:nowrap}
+.jigsaw-notes-v{flex:1; min-width:0; color:var(--ink-dim)}
+@media (max-width:480px){ .jigsaw-notes{padding:10px 12px} .jigsaw-notes-head{font-size:14px} .jigsaw-notes-list li{font-size:13.5px; gap:5px} }
 
 /* I) a3q1 어두운 안내도 — 작고 선명한 손전등 (구역 전등 스위치 없음) */
 .darkmap-clue .dm-wrap{display:flex; flex-direction:column; gap:10px}
@@ -1373,9 +1380,6 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .sw-row.ok .sw-t{color:var(--green)}
 .sw-row.slow .sw-t{color:#f2a35c}
 .sw-row.fast .sw-t{color:#8ec5f0}
-.sw-teacher{margin-top:2px; padding-top:8px; border-top:1px dashed var(--line2); display:flex; flex-direction:column; gap:4px}
-.sw-teacher .row{gap:8px}
-.sw-teacher .input{flex:1; min-height:44px; font-size:15px}
 .sw-success{display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:16px; border:1.5px solid rgba(95,193,132,.75); background:rgba(95,193,132,.14); font-size:17px; line-height:1.45; box-shadow:inset 0 0 30px rgba(95,193,132,.10)}
 .sw-success b{color:var(--green); font-size:19px}
 .sw-success-ico{flex:none; width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(95,193,132,.18); border:1.5px solid rgba(95,193,132,.6); font-size:26px}
@@ -1414,8 +1418,5 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .sd-summary{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
 .sd-summary li{display:flex; gap:9px; align-items:flex-start; font-size:14.5px; line-height:1.5; color:var(--ink-dim); border:1px solid var(--line); border-radius:10px; padding:7px 10px; background:#0c121d}
 .sd-summary li b{flex:none; width:22px; height:22px; border-radius:50%; background:#ff3b30; color:#fff; font-size:12.5px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; margin-top:1px}
-.sd-teacher{margin-top:2px; padding-top:8px; border-top:1px dashed var(--line2); display:flex; flex-direction:column; gap:4px}
-.sd-teacher .row{gap:8px}
-.sd-teacher .input{flex:1; min-height:44px; font-size:15px}
 @media (max-width:860px){ .sd-pair{grid-template-columns:1fr} }
 @media (max-width:480px){ .sd-count{font-size:14.5px} .sd-count b{font-size:16.5px} .sd-help{font-size:12.5px} .sd-cap{font-size:13px} .sd-tools .btn{padding:6px 9px; font-size:13px} .sd-summary li{font-size:13.5px} }
