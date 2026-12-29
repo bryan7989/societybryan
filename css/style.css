@@ -824,7 +824,7 @@ body.flash-bad::after{content:""; position:fixed; inset:0; z-index:45; pointer-e
 .screen-enter .landing > .landing-bg{animation:none; opacity:1 !important; transform:none !important}
 .landing > .landing-top,.landing > .landing-main,.landing > .cta,.landing > .save-note{position:relative; z-index:2}
 .landing-top{display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap}
-.rec{display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14.5px; letter-spacing:.24em; color:#e25d58}
+.rec{display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14.5px; letter-spacing:.24em; color:#e25d58; cursor:default; -webkit-user-select:none; user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
 .rec i{width:10px; height:10px; border-radius:50%; background:#e84b47; box-shadow:0 0 12px #e84b47; animation:recBlink 1.15s steps(2,end) infinite}
 @keyframes recBlink{50%{opacity:.12}}
 .classified{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; font-size:13px; letter-spacing:.17em; font-weight:700; color:#b9c3d4}
