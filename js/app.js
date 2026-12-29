@@ -3550,6 +3550,9 @@
      Teacher mode
      ============================================================ */
   let logoClicks = [];
+  let recClicks = [];
+  const REC_CLICKS_NEEDED = 5;                // REC 5연속 탭 → 교사 모드 비밀번호 창
+  const REC_CLICK_WINDOW_MS = 2500;           // 2.5초 안에 5회(카운트 초과·시간 경과 시 리셋)
   let sessionTeacherPass = '';
   const TEACHER_KEY = 'escape2026_teacher_v1';   // 교사 모드 영구 플래그(학생 모드에서는 절대 생성되지 않음)
   let teacherUnlocked = false;                   // 한 번 코드(3026) 인증 → 새로고침·화면 이동 뒤에도 유지(?reset=1만 해제)
@@ -3840,6 +3843,16 @@
     logoClicks = logoClicks.filter((t) => now - t < 3500);
     logoClicks.push(now);
     if (logoClicks.length >= 5) { logoClicks = []; requestTeacherPanel(); }
+  });
+  // REC 5연속 탭(2.5초 이내) — 랜딩 상단 REC 배지 등 화면에 보이는 .rec 요소 어디서든 동작하는 공통 핸들러.
+  // 학생 눈에는 버튼처럼 보이지 않도록 스타일·포커스·시각 피드백 없이 위임 리스너로만 반응한다.
+  document.addEventListener('click', (e) => {
+    const rec = e.target && e.target.closest ? e.target.closest('.rec') : null;
+    if (!rec) return;
+    const now = Date.now();
+    recClicks = recClicks.filter((t) => now - t < REC_CLICK_WINDOW_MS);
+    recClicks.push(now);
+    if (recClicks.length >= REC_CLICKS_NEEDED) { recClicks = []; requestTeacherPanel(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!$('#lightbox').hidden) closeLightbox(); else if ($('#modalRoot').innerHTML) closeModal(); }
